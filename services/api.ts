@@ -2,19 +2,23 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
+import { API_URL } from "./environment";
+import { watchRequest } from "./serverWake";
 
 const LEGACY_TOKEN_KEY = "@mipo_token";
 const ACCESS_TOKEN_KEY = "mipo.accessToken";
 const REFRESH_TOKEN_KEY = "mipo.refreshToken";
 const PUBLIC_AUTH_ROUTES = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/logout", "/auth/forgot-password", "/auth/reset-password"];
+const REQUEST_TIMEOUT_MS = 15_000;
+// O refresh token é de uso único: desistir cedo de um servidor que ainda vai responder derrubaria a sessão.
+const REFRESH_TIMEOUT_MS = 60_000;
 
 export type AuthTokens = { accessToken: string; refreshToken: string | null };
 
-const api = axios.create({
-  baseURL: process.env.EXPO_PUBLIC_API_URL || "https://mipo-app-backend.onrender.com",
-});
+const api = axios.create({ baseURL: API_URL, timeout: REQUEST_TIMEOUT_MS });
 
 let tokens: AuthTokens | null = null;
+let session = 0;
 let refreshPromise: Promise<string | null> | null = null;
 let unauthorizedHandler: (() => void) | null = null;
 let tokenListener: ((accessToken: string | null) => void) | null = null;
@@ -77,8 +81,9 @@ export async function saveTokens(next: AuthTokens) {
 
 export async function clearTokens() {
   tokens = null;
-  await Promise.all([storage.remove(ACCESS_TOKEN_KEY), storage.remove(REFRESH_TOKEN_KEY), AsyncStorage.removeItem(LEGACY_TOKEN_KEY)]);
+  session += 1;
   tokenListener?.(null);
+  await Promise.all([storage.remove(ACCESS_TOKEN_KEY), storage.remove(REFRESH_TOKEN_KEY), AsyncStorage.removeItem(LEGACY_TOKEN_KEY)]);
 }
 
 type AuthResponse = { access_token: string; refresh_token: string };
@@ -91,42 +96,48 @@ export async function saveAuthResponse(data: AuthResponse) {
 async function requestNewAccessToken(): Promise<string | null> {
   const refreshToken = tokens?.refreshToken;
   if (!refreshToken) return null;
+  const startedIn = session;
   try {
-    const { data } = await api.post<AuthResponse>("/auth/refresh", { refreshToken });
+    const { data } = await api.post<AuthResponse>("/auth/refresh", { refreshToken }, { timeout: REFRESH_TIMEOUT_MS });
+    if (startedIn !== session) throw new Error("A sessão mudou durante a renovação do token");
     await saveAuthResponse(data);
     return data.access_token;
   } catch (error) {
-    if (axios.isAxiosError(error) && error.response?.status === 401) return null;
+    if (startedIn === session && axios.isAxiosError(error) && error.response?.status === 401) return null;
     throw error;
   }
 }
 
-export { refreshAccessToken };
-
 // Requisições que tomam 401 ao mesmo tempo esperam o mesmo refresh, pois o refresh token é de uso único.
-function refreshAccessToken(): Promise<string | null> {
+export function refreshAccessToken(): Promise<string | null> {
   refreshPromise ??= requestNewAccessToken().finally(() => {
     refreshPromise = null;
   });
   return refreshPromise;
 }
 
-api.interceptors.request.use((config) => {
+type TrackedConfig = InternalAxiosRequestConfig & { _retried?: boolean; _session?: number; _finish?: (answered: boolean) => void };
+
+api.interceptors.request.use((config: TrackedConfig) => {
   const accessToken = getAccessToken();
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`;
   }
+  config._session = session;
+  if (!(config.data instanceof FormData)) config._finish = watchRequest();
   return config;
 });
 
-type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
-
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    (response.config as TrackedConfig)._finish?.(true);
+    return response;
+  },
   async (error: AxiosError) => {
-    const original = error.config as RetriableConfig | undefined;
+    const original = error.config as TrackedConfig | undefined;
+    original?._finish?.(Boolean(error.response));
     const isPublicRoute = PUBLIC_AUTH_ROUTES.some((route) => original?.url?.startsWith(route));
-    if (error.response?.status !== 401 || !original || isPublicRoute || original._retried) {
+    if (error.response?.status !== 401 || !original || isPublicRoute || original._retried || original._session !== session) {
       return Promise.reject(error);
     }
 
@@ -138,7 +149,7 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
     if (!accessToken) {
-      unauthorizedHandler?.();
+      if (original._session === session) unauthorizedHandler?.();
       return Promise.reject(error);
     }
     original.headers.Authorization = `Bearer ${accessToken}`;
