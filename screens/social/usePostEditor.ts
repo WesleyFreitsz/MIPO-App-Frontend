@@ -2,6 +2,7 @@ import { useState } from "react";
 import * as ImagePicker from "expo-image-picker";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../services/api";
+import { errorMessage } from "../../services/errors";
 import { showAlert } from "../../components/ui";
 import type { PostEditorModalProps } from "./PostEditorModal";
 import type { SocialPost } from "./PostCard";
@@ -23,13 +24,13 @@ export function usePostEditor({ onDeleted }: { onDeleted?: () => void } = {}) {
   const [saving, setSaving] = useState(false);
 
   const deleteMutation = useMutation({
+    meta: { errorMessage: "O post não foi excluído." },
     mutationFn: (postId: string) => api.delete(`/posts/${postId}`),
     onSuccess: () => {
       showAlert("Sucesso", "Post removido.");
       queryClient.invalidateQueries({ queryKey: ["posts"] });
       onDeleted?.();
     },
-    onError: () => showAlert("Erro", "Não foi possível excluir o post."),
   });
 
   const close = () => {
@@ -54,8 +55,8 @@ export function usePostEditor({ onDeleted }: { onDeleted?: () => void } = {}) {
   const save = async () => {
     if (!content.trim() && !image) return showAlert("Atenção", "Digite algo ou adicione foto.");
     setSaving(true);
-    const finalImage = await resolveImageForUpload(image);
     try {
+      const finalImage = await resolveImageForUpload(image);
       if (editingPost) {
         await api.patch(`/posts/${editingPost.id}`, { content, imageUrl: finalImage });
         showAlert("Sucesso", "Post atualizado!");
@@ -67,8 +68,8 @@ export function usePostEditor({ onDeleted }: { onDeleted?: () => void } = {}) {
       setContent("");
       setImage(null);
       close();
-    } catch {
-      showAlert("Erro", "Falha ao salvar post");
+    } catch (error) {
+      showAlert("O post não foi salvo", errorMessage(error, "Seu texto continua aqui. Tente de novo."));
     } finally {
       setSaving(false);
     }

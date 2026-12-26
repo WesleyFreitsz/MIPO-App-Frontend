@@ -6,8 +6,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Calendar, Clock, Minus, Plus } from "lucide-react-native";
 import { BottomSheet, Button, Chip, FieldLabel, IconButton, Input, MipoText, SegmentedControl, showAlert } from "../../components/ui";
 import { api } from "../../services/api";
+import { errorMessage } from "../../services/errors";
 import { Jogo } from "../../types";
-import { PlayCallMode, apiErrorMessage, usePlayCallActions } from "./playCallsApi";
+import { PlayCallMode, usePlayCallActions } from "./playCallsApi";
 
 const MAX_SLOTS = 20;
 const HOUR_MS = 60 * 60 * 1000;
@@ -70,7 +71,7 @@ export function CreatePlayCallSheet({ visible, onClose, canPlayNow, initialMode 
       },
       {
         onSuccess: onClose,
-        onError: (error) => showAlert("Erro", apiErrorMessage(error, "Não foi possível criar o chamado.")),
+        onError: (error) => showAlert("Erro", errorMessage(error, "Não foi possível criar o chamado.")),
       },
     );
 

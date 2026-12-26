@@ -93,10 +93,12 @@ export default function AdminUsersScreen() {
   });
 
   const banMutation = useMutation({
-    mutationFn: ({ id, banned }: { id: string; banned: boolean }) =>
+    meta: { errorMessage: "A situação da conta não mudou." },
+    mutationFn: ({ id, banned }: { id: string; name: string; banned: boolean }) =>
       api.patch(`/users/${id}/ban`, { banned }),
-    onSuccess: () => {
+    onSuccess: (_response, { name, banned }) => {
       queryClient.invalidateQueries({ queryKey: ["users", "admin"] });
+      showAlert("Pronto", banned ? `${name} foi banido.` : `${name} pode entrar de novo.`);
     },
   });
 
@@ -121,10 +123,7 @@ export default function AdminUsersScreen() {
         { text: "Cancelar", style: "cancel" },
         {
           text: "Banir",
-          onPress: () => {
-            banMutation.mutate({ id: user.id, banned: true });
-            showAlert("Sucesso", `${user.name} foi banido.`);
-          },
+          onPress: () => banMutation.mutate({ id: user.id, name: user.name, banned: true }),
           style: "destructive",
         },
       ],
@@ -132,8 +131,7 @@ export default function AdminUsersScreen() {
   };
 
   const handleUnban = (user: AdminUser) => {
-    banMutation.mutate({ id: user.id, banned: false });
-    showAlert("Sucesso", `${user.name} foi desbanido.`);
+    banMutation.mutate({ id: user.id, name: user.name, banned: false });
   };
 
   return (

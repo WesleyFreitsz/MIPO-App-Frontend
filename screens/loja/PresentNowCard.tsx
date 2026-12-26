@@ -24,7 +24,7 @@ export function PresentNowCard() {
       {
         text: "Sair",
         style: "destructive",
-        onPress: () => checkOut.mutate(undefined, { onError: () => showAlert("Erro", "Não foi possível fazer o check-out.") }),
+        onPress: () => checkOut.mutate(),
       },
     ]);
 

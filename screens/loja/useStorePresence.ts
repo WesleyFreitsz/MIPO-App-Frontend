@@ -7,8 +7,6 @@ import { StorePresence } from "./storeTypes";
 export const STORE_PRESENCE_KEY = ["store", "present"];
 const PRESENCE_REFRESH_MS = 60_000;
 
-// O backend emite "store:presence-changed" no socket raiz, mas o app só escuta o namespace do chat;
-// por isso a presença atualiza por polling leve + ao focar a tela.
 export function useStorePresence() {
   const query = useQuery<StorePresence>({
     queryKey: STORE_PRESENCE_KEY,
@@ -31,10 +29,12 @@ export function useStoreCheckIn() {
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: STORE_PRESENCE_KEY });
 
   const checkIn = useMutation({
+    meta: { handlesError: true },
     mutationFn: (code: string) => api.post("/store/check-in", { code }),
     onSuccess,
   });
   const checkOut = useMutation({
+    meta: { errorMessage: "O check-out não foi feito. Você ainda aparece na loja." },
     mutationFn: () => api.post("/store/check-out"),
     onSuccess,
   });

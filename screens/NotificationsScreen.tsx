@@ -131,6 +131,7 @@ export default function NotificationsScreen() {
   const unreadNotifsCount = notifications.filter((n) => !n.isRead).length;
 
   const acceptFriendRequestMutation = useMutation({
+    meta: { errorMessage: "O pedido de amizade não foi aceito." },
     mutationFn: (friendshipId: string) => api.post(`/friends/${friendshipId}/accept`),
     onSuccess: () => {
       refetchReqs();
@@ -140,6 +141,7 @@ export default function NotificationsScreen() {
   });
 
   const rejectFriendRequestMutation = useMutation({
+    meta: { errorMessage: "O pedido de amizade não foi recusado." },
     mutationFn: (friendshipId: string) => api.delete(`/friends/${friendshipId}/reject`),
     onSuccess: () => {
       refetchReqs();
@@ -159,11 +161,13 @@ export default function NotificationsScreen() {
   });
 
   const deleteNotificationMutation = useMutation({
+    meta: { errorMessage: "O aviso não foi apagado." },
     mutationFn: (id: string) => api.delete(`/notifications/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }),
   });
 
   const clearNotificationsMutation = useMutation({
+    meta: { errorMessage: "Os avisos não foram apagados." },
     mutationFn: () => api.delete("/notifications"),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }),
   });

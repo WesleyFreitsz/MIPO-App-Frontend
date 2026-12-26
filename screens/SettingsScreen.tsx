@@ -4,9 +4,10 @@ import { BookOpen, ChevronRight, Download, FileText, KeyRound, LogOut, Mail, Shi
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../services/api";
+import { errorMessage } from "../services/errors";
 import { notificationPreferenceLabel } from "../services/notificationPreferences";
 import { exportMyData } from "../services/exportMyData";
-import { LEGAL_URLS, contactPrivacy, openLegalPage } from "../services/legal";
+import { LEGAL_URLS, PRIVACY_EMAIL, contactPrivacy, openLegalPage } from "../services/legal";
 import {
   BottomSheet,
   Button,
@@ -104,7 +105,7 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
       setDeleteVisible(false);
       signOut();
     },
-    onError: () => showAlert("Erro", "Senha incorreta ou falha ao excluir a conta."),
+    onError: (error) => showAlert("A conta não foi excluída", errorMessage(error, "Confira a senha e tente de novo.")),
   });
 
   const confirmSignOut = () =>
@@ -151,7 +152,7 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
           <SettingsRow icon={FileText} label="Termos de uso" onPress={() => openLegalPage(LEGAL_URLS.terms)} />
           <SettingsRow icon={Users} label="Diretrizes da comunidade" onPress={() => openLegalPage(LEGAL_URLS.community)} />
           <SettingsRow icon={BookOpen} label="Como excluir minha conta" onPress={() => openLegalPage(LEGAL_URLS.accountDeletion)} />
-          <SettingsRow icon={Mail} label="Falar com a Mipo sobre privacidade" onPress={contactPrivacy} />
+          {PRIVACY_EMAIL ? <SettingsRow icon={Mail} label="Falar com a Mipo sobre privacidade" onPress={contactPrivacy} /> : null}
         </View>
 
         <SectionHeader title="Notificações" />

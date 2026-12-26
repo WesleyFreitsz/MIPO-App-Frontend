@@ -4,19 +4,14 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NavigationProp, ParamListBase } from "@react-navigation/native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { Camera, Check } from "lucide-react-native";
-import axios from "axios";
 import { Button, Character, EmptyState, LoadingState, MipoText, Screen, ScreenHeader } from "../components/ui";
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, stroke } from "../theme/tokens";
+import { errorMessage } from "../services/errors";
 import { checkinCodeFromScan } from "./loja/storeTypes";
 import { useStoreCheckIn } from "./loja/useStorePresence";
 
 type CheckInState = { status: "scanning" } | { status: "sending" } | { status: "done" } | { status: "error"; message: string };
-
-function errorMessage(error: unknown) {
-  const message = axios.isAxiosError<{ message?: string }>(error) ? error.response?.data?.message : undefined;
-  return message ?? "Não foi possível fazer o check-in. Tente de novo.";
-}
 
 export default function StoreCheckInScreen({ embedded = false }: { embedded?: boolean }) {
   const navigation = useNavigation<NavigationProp<ParamListBase>>();

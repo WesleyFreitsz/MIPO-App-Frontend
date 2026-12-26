@@ -2,7 +2,8 @@ import React from "react";
 import * as MipoAlert from "../../components/ui/MipoAlert";
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import LoginScreen from "../LoginScreen";
-import { renderWithTheme } from "../../test-utils/renderWithTheme";
+import { AxiosError, AxiosHeaders } from "axios";
+import { renderWithProviders } from "../../test-utils/renderWithProviders";
 import { api } from "../../services/api";
 
 const mockSignIn = jest.fn();
@@ -11,7 +12,13 @@ const mockSignUp = jest.fn();
 jest.mock("../../context/AuthContext", () => ({
   useAuth: () => ({ signIn: mockSignIn, signUp: mockSignUp }),
 }));
-jest.mock("../../services/api", () => ({ api: { post: jest.fn() } }));
+jest.mock("../../services/api", () => ({ api: { get: jest.fn(async () => ({ data: { version: "2", minAge: 18 } })), post: jest.fn() } }));
+jest.mock("../../components/BirthDateField", () => {
+  const { TextInput } = jest.requireActual<typeof import("react-native")>("react-native");
+  return {
+    BirthDateField: ({ onChange }: { onChange: (date: Date) => void }) => <TextInput placeholder="Nascimento" onChangeText={(text: string) => onChange(new Date(`${text}T12:00:00`))} />,
+  };
+});
 
 const mockedPost = api.post as jest.Mock;
 
@@ -25,7 +32,7 @@ async function type(placeholder: string, value: string) {
 }
 
 test("login mostra a marca e entra com e-mail e senha", async () => {
-  await renderWithTheme(<LoginScreen />);
+  await renderWithProviders(<LoginScreen />);
   expect(screen.getByText("mipo")).toBeTruthy();
   expect(screen.getByText("a sua mesa tá te esperando")).toBeTruthy();
   await type("seu@email.com", "ana@exemplo.com");
@@ -34,20 +41,27 @@ test("login mostra a marca e entra com e-mail e senha", async () => {
   expect(mockSignIn).toHaveBeenCalledWith({ login: "ana@exemplo.com", password: "segredo" });
 });
 
-test("cadastro pede nome, idade e confirmação de e-mail", async () => {
-  await renderWithTheme(<LoginScreen />);
+test("cadastro pede nome, nascimento, e-mail repetido e aceite dos termos", async () => {
+  await renderWithProviders(<LoginScreen />);
   await fireEvent.press(screen.getByRole("button", { name: "Criar conta" }));
   await type("Seu nome", "Ana Souza");
-  await type("Sua idade", "28");
+  await type("Nascimento", "1998-05-20");
   await type("seu@email.com", "ana@exemplo.com");
   await type("Repita seu e-mail", "ana@exemplo.com");
   await type("Senha", "segredo");
+  await fireEvent.press(screen.getByRole("checkbox"));
   await fireEvent.press(screen.getByRole("button", { name: "Criar conta" }));
-  expect(mockSignUp).toHaveBeenCalledWith({ name: "Ana Souza", login: "ana@exemplo.com", password: "segredo", age: "28" });
+  expect(mockSignUp).toHaveBeenCalledWith({
+    name: "Ana Souza",
+    login: "ana@exemplo.com",
+    password: "segredo",
+    birthDate: "1998-05-20",
+    termsVersion: "2",
+  });
 });
 
 test("cadastro com e-mails diferentes avisa e não cria conta", async () => {
-  await renderWithTheme(<LoginScreen />);
+  await renderWithProviders(<LoginScreen />);
   await fireEvent.press(screen.getByRole("button", { name: "Criar conta" }));
   await type("seu@email.com", "ana@exemplo.com");
   await type("Repita seu e-mail", "outra@exemplo.com");
@@ -58,7 +72,7 @@ test("cadastro com e-mails diferentes avisa e não cria conta", async () => {
 
 test("esqueci a senha envia o código e abre a tela de código", async () => {
   mockedPost.mockResolvedValueOnce({ data: {} });
-  await renderWithTheme(<LoginScreen />);
+  await renderWithProviders(<LoginScreen />);
   await fireEvent.press(screen.getByRole("button", { name: "Esqueci a senha" }));
   expect(screen.queryByPlaceholderText("Senha")).toBeNull();
   await type("seu@email.com", "ana@exemplo.com");
@@ -70,7 +84,7 @@ test("esqueci a senha envia o código e abre a tela de código", async () => {
 
 test("redefinição usa as caixas de código e a nova senha", async () => {
   mockedPost.mockResolvedValue({ data: {} });
-  await renderWithTheme(<LoginScreen />);
+  await renderWithProviders(<LoginScreen />);
   await fireEvent.press(screen.getByRole("button", { name: "Esqueci a senha" }));
   await type("seu@email.com", "ana@exemplo.com");
   await fireEvent.press(screen.getByRole("button", { name: "Enviar código" }));
@@ -87,21 +101,23 @@ test("redefinição usa as caixas de código e a nova senha", async () => {
 });
 
 test("erro da API aparece para a pessoa", async () => {
-  mockSignIn.mockRejectedValueOnce({ response: { data: { message: "Senha incorreta" } } });
-  await renderWithTheme(<LoginScreen />);
+  const config = { headers: new AxiosHeaders() };
+  const response = { status: 401, statusText: "", headers: {}, config, data: { message: "Senha incorreta" } };
+  mockSignIn.mockRejectedValueOnce(new AxiosError("401", undefined, config, undefined, response));
+  await renderWithProviders(<LoginScreen />);
   await fireEvent.press(screen.getByRole("button", { name: "Entrar" }));
-  await waitFor(() => expect(MipoAlert.showAlert).toHaveBeenCalledWith("Erro", "Senha incorreta"));
+  await waitFor(() => expect(MipoAlert.showAlert).toHaveBeenCalledWith("Não deu para continuar", "Senha incorreta", undefined, "error"));
 });
 
 test("dá para mostrar e esconder a senha", async () => {
-  await renderWithTheme(<LoginScreen />);
+  await renderWithProviders(<LoginScreen />);
   expect(screen.getByPlaceholderText("Senha").props.secureTextEntry).toBe(true);
   await fireEvent.press(screen.getByRole("button", { name: "Mostrar senha" }));
   expect(screen.getByPlaceholderText("Senha").props.secureTextEntry).toBe(false);
 });
 
 test("voltar da recuperação leva ao login", async () => {
-  await renderWithTheme(<LoginScreen />);
+  await renderWithProviders(<LoginScreen />);
   await fireEvent.press(screen.getByRole("button", { name: "Esqueci a senha" }));
   await fireEvent.press(screen.getByRole("button", { name: "Voltar" }));
   expect(screen.getByRole("button", { name: "Entrar" })).toBeTruthy();

@@ -35,6 +35,7 @@ export interface CreatePlayCallInput {
 
 const PLAY_CALLS_KEY = ["playCalls"];
 const REFRESH_MS = 30_000;
+const meta = { handlesError: true };
 
 export function usePlayCalls(mode: PlayCallMode, enabled = true) {
   const query = useQuery<PlayCall[]>({
@@ -58,21 +59,18 @@ export function usePlayCallActions() {
 
   return {
     create: useMutation({
+      meta,
       mutationFn: async (input: CreatePlayCallInput) => (await api.post<PlayCall>("/play-calls", input)).data,
       onSuccess,
     }),
     join: useMutation({
+      meta,
       mutationFn: async (id: string) => (await api.post<PlayCall>(`/play-calls/${id}/join`)).data,
       onSuccess,
     }),
-    leave: useMutation({ mutationFn: (id: string) => api.post(`/play-calls/${id}/leave`), onSuccess }),
-    close: useMutation({ mutationFn: (id: string) => api.patch(`/play-calls/${id}/close`), onSuccess }),
+    leave: useMutation({ meta, mutationFn: (id: string) => api.post(`/play-calls/${id}/leave`), onSuccess }),
+    close: useMutation({ meta, mutationFn: (id: string) => api.patch(`/play-calls/${id}/close`), onSuccess }),
   };
-}
-
-export function apiErrorMessage(error: unknown, fallback: string) {
-  const message = (error as { response?: { data?: { message?: string | string[] } } }).response?.data?.message;
-  return (Array.isArray(message) ? message[0] : message) || fallback;
 }
 
 export function formatPlayCallTime(call: PlayCall) {

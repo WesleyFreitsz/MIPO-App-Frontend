@@ -5,7 +5,8 @@ import type { NavigationProp, ParamListBase } from "@react-navigation/native";
 import { MessageCircle } from "lucide-react-native";
 import { AvatarStack, Button, Card, Chip, MipoText, showAlert } from "../../components/ui";
 import { displayName } from "./storeTypes";
-import { PlayCall, apiErrorMessage, formatPlayCallTime, usePlayCallActions } from "./playCallsApi";
+import { errorMessage } from "../../services/errors";
+import { PlayCall, formatPlayCallTime, usePlayCallActions } from "./playCallsApi";
 
 export function PlayCallCard({ call, highlighted = false }: { call: PlayCall; highlighted?: boolean }) {
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
@@ -14,7 +15,7 @@ export function PlayCallCard({ call, highlighted = false }: { call: PlayCall; hi
   const openSlots = Math.max(call.slotsNeeded - call.members.length, 0);
   const busy = join.isPending || leave.isPending || close.isPending;
 
-  const onError = (fallback: string) => (error: unknown) => showAlert("Erro", apiErrorMessage(error, fallback));
+  const onError = (fallback: string) => (error: unknown) => showAlert("Erro", errorMessage(error, fallback));
 
   const openChat = () =>
     call.chatId && navigation.navigate("ChatDetail", { chatId: call.chatId, name: call.title, type: "GROUP" });

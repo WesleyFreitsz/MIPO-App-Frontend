@@ -32,7 +32,7 @@ import { DottedBackground } from "./chat/DottedBackground";
 import { EventoInfoSheet } from "./chat/EventoInfoSheet";
 import { GroupInfoModal } from "./chat/GroupInfoModal";
 import { MessageBubble } from "./chat/MessageBubble";
-import { resolveImageForUpload, uploadImageAsync } from "./social/uploadImage";
+import { resolveImageForUpload } from "./social/uploadImage";
 import { ReportSheet } from "./social/SocialSheets";
 
 const PAGE_SIZE = 30;
@@ -287,6 +287,7 @@ export default function ChatDetailScreen({ route, navigation }: ChatDetailScreen
   });
 
   const updateThemeMutation = useMutation({
+    meta: { errorMessage: "A cor de fundo não foi salva." },
     mutationFn: (color: string) => api.patch(`/chats/${chatId}/my-background`, { theme: color }),
     onSuccess: () => {
       showAlert("Sucesso", "Sua cor de fundo foi atualizada!");
@@ -296,6 +297,7 @@ export default function ChatDetailScreen({ route, navigation }: ChatDetailScreen
   });
 
   const updateNameColorMutation = useMutation({
+    meta: { errorMessage: "A cor do nome não foi salva." },
     mutationFn: (color: string) => api.patch(`/chats/${chatId}/my-color`, { color }),
     onSuccess: () => {
       showAlert("Sucesso", "Cor do seu nome atualizada!");
@@ -305,6 +307,7 @@ export default function ChatDetailScreen({ route, navigation }: ChatDetailScreen
   });
 
   const promoteToAdminMutation = useMutation({
+    meta: { errorMessage: "A pessoa não foi promovida." },
     mutationFn: (targetUserId: string) => api.patch(`/chats/${chatId}/members/${targetUserId}/promote`),
     onSuccess: () => {
       showAlert("Sucesso", "Membro promovido a admin!");
@@ -313,11 +316,13 @@ export default function ChatDetailScreen({ route, navigation }: ChatDetailScreen
   });
 
   const removeMemberMutation = useMutation({
+    meta: { errorMessage: "A pessoa continua no grupo." },
     mutationFn: (memberId: string) => api.delete(`/chats/${chatId}/members/${memberId}`),
     onSuccess: () => refetchChatDetails(),
   });
 
   const addMembersMutation = useMutation({
+    meta: { errorMessage: "Ninguém foi adicionado ao grupo." },
     mutationFn: (memberIds: string[]) => api.post(`/chats/${chatId}/members`, { memberIds }),
     onSuccess: () => {
       showAlert("Sucesso", "Adicionados!");
@@ -328,6 +333,7 @@ export default function ChatDetailScreen({ route, navigation }: ChatDetailScreen
   });
 
   const leaveChatMutation = useMutation({
+    meta: { errorMessage: "Você continua no grupo." },
     mutationFn: () => api.post(`/chats/${chatId}/leave`),
     onSuccess: () => {
       setGroupInfoModal(false);
@@ -337,9 +343,10 @@ export default function ChatDetailScreen({ route, navigation }: ChatDetailScreen
   });
 
   const updateGroupMutation = useMutation({
+    meta: { errorMessage: "Os dados do grupo não foram salvos." },
     mutationFn: async () => {
-      let finalImageUrl = chatDetails?.imageUrl;
-      if (editImage && editImage !== chatDetails?.imageUrl) finalImageUrl = (await uploadImageAsync(editImage, "/uploads/avatar")) || finalImageUrl;
+      let finalImageUrl: string | null | undefined = chatDetails?.imageUrl;
+      if (editImage && editImage !== chatDetails?.imageUrl) finalImageUrl = await resolveImageForUpload(editImage, "/uploads/avatar");
       return api.patch(`/chats/${chatId}`, { name: editName, description: editDesc, imageUrl: finalImageUrl });
     },
     onSuccess: () => {
@@ -386,6 +393,7 @@ export default function ChatDetailScreen({ route, navigation }: ChatDetailScreen
   };
 
   const reportMessageMutation = useMutation({
+    meta: { errorMessage: "A denúncia não foi enviada." },
     mutationFn: async (message: ChatMessageItem) =>
       api.post("/reports", {
         chatMessageId: message.id,
@@ -397,7 +405,6 @@ export default function ChatDetailScreen({ route, navigation }: ChatDetailScreen
       closeReport();
       showAlert("Sucesso", "A denúncia foi enviada para análise.");
     },
-    onError: () => showAlert("Erro", "Não foi possível enviar a denúncia."),
   });
 
   const handleMessageLongPress = (message: ChatMessageItem) => {

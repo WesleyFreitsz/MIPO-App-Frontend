@@ -5,6 +5,7 @@ import * as ImagePicker from "expo-image-picker";
 import { Ban, Clock, Flag, MessageCircle, UserMinus, UserPlus } from "lucide-react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../services/api";
+import { errorMessage } from "../services/errors";
 import { useAuth } from "../context/AuthContext";
 import { BackButton, Button, Hero, Screen, SectionHeader, Skeleton, showAlert } from "../components/ui";
 import { durations } from "../motion/tokens";
@@ -97,7 +98,7 @@ export default function PlayerProfileScreen({ route, navigation }: PlayerProfile
       queryClient.invalidateQueries({ queryKey: ["blockedUsers"] });
     },
     onError: (error: unknown) => {
-      showAlert("Aviso", apiError(error)?.data?.message || "Não foi possível alterar o bloqueio agora.");
+      showAlert("Aviso", errorMessage(error, "Não foi possível alterar o bloqueio agora."));
     },
   });
 
@@ -135,7 +136,7 @@ export default function PlayerProfileScreen({ route, navigation }: PlayerProfile
       queryClient.invalidateQueries({ queryKey: ["friends", "available"] });
     },
     onError: (error: unknown) => {
-      showAlert("Aviso", apiError(error)?.data?.message || "Não foi possível alterar a amizade no momento.");
+      showAlert("Aviso", errorMessage(error, "Não foi possível alterar a amizade agora."));
     },
   });
 
@@ -148,8 +149,9 @@ export default function PlayerProfileScreen({ route, navigation }: PlayerProfile
       if (selectedPost?.id === post.id) setSelectedPost((prev) => (prev ? toggleLike(prev) : prev));
       return { previousPosts };
     },
-    onError: (_error, _post, context) => {
+    onError: (error, _post, context) => {
       queryClient.setQueryData(postsKey, context?.previousPosts);
+      showAlert("Não deu certo", errorMessage(error, "A curtida não foi registrada."));
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: postsKey });
@@ -157,6 +159,7 @@ export default function PlayerProfileScreen({ route, navigation }: PlayerProfile
   });
 
   const commentMutation = useMutation({
+    meta: { errorMessage: "O comentário não foi enviado." },
     mutationFn: (content: string) => api.post(`/posts/${selectedPost?.id}/comments`, { content }),
     onSuccess: () => {
       setCommentText("");
@@ -166,6 +169,7 @@ export default function PlayerProfileScreen({ route, navigation }: PlayerProfile
   });
 
   const deleteCommentMutation = useMutation({
+    meta: { errorMessage: "O comentário não foi apagado." },
     mutationFn: (commentId: string) => api.delete(`/posts/comments/${commentId}`),
     onSuccess: () => {
       refetchComments();
@@ -174,6 +178,7 @@ export default function PlayerProfileScreen({ route, navigation }: PlayerProfile
   });
 
   const editCommentMutation = useMutation({
+    meta: { errorMessage: "O comentário não foi alterado." },
     mutationFn: (data: { id: string; content: string }) => api.patch(`/posts/comments/${data.id}`, { content: data.content }),
     onSuccess: () => {
       setCommentText("");
@@ -189,16 +194,16 @@ export default function PlayerProfileScreen({ route, navigation }: PlayerProfile
         chatId: res.data.id,
         name: userData?.nickname || userData?.name,
       });
-    } catch {
-      showAlert("Erro", "Erro ao abrir chat");
+    } catch (error) {
+      showAlert("A conversa não abriu", errorMessage(error));
     }
   };
 
   const handleReportPost = async () => {
     if (!reportReason.trim()) return showAlert("Atenção", "Preencha o motivo da denúncia.");
     setIsReporting(true);
-    const finalImage = await resolveImageForUpload(reportImage);
     try {
+      const finalImage = await resolveImageForUpload(reportImage);
       await api.post("/reports", {
         ...(postToReport ? { postId: postToReport.id } : { type: "USER" }),
         reportedUserId: postToReport?.user.id ?? userId,
@@ -210,8 +215,8 @@ export default function PlayerProfileScreen({ route, navigation }: PlayerProfile
       setReportReason("");
       setReportImage(null);
       setPostToReport(null);
-    } catch {
-      showAlert("Erro", "Erro ao denunciar.");
+    } catch (error) {
+      showAlert("A denúncia não foi enviada", errorMessage(error));
     } finally {
       setIsReporting(false);
     }

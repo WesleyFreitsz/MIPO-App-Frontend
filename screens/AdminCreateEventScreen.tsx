@@ -20,7 +20,8 @@ import { Button, FieldLabel, Input, MipoText, Screen, ScreenHeader, SegmentedCon
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, stroke } from "../theme/tokens";
 import { EventoDetail } from "../types";
-import { uploadImageAsync as uploadBanner } from "./social/uploadImage";
+import { errorMessage } from "../services/errors";
+import { resolveImageForUpload } from "./social/uploadImage";
 import { isLocalFile } from "../services/uploads";
 
 interface AdminCreateEventScreenProps {
@@ -119,27 +120,15 @@ export default function AdminCreateEventScreen({ navigation, route }: AdminCreat
     if (selectedDate) setEventDate(selectedDate);
   };
 
-  // Função para subir a imagem para o storage
-  const uploadImageAsync = async (uri: string) => (isLocalFile(uri) ? uploadBanner(uri) : uri);
-
   const saveMutation = useMutation({
     mutationFn: async () => {
-      let finalBannerUrl = banner;
-
-      // Se houver uma imagem nova do celular, faz upload antes de salvar
-      if (banner && banner.startsWith("file://")) {
-        finalBannerUrl = await uploadImageAsync(banner);
-        if (!finalBannerUrl)
-          throw new Error("Erro ao enviar a imagem do evento.");
-      }
-
       const payload = {
         title,
         description,
         space: localType,
         customLocation: localType === "PERSONALIZADO" ? customLocation : null,
         dateTime: eventDate.toISOString(),
-        bannerUrl: finalBannerUrl,
+        bannerUrl: await resolveImageForUpload(banner),
       };
 
       if (isEditing) await api.patch(`/events/${eventId}`, payload);
@@ -151,10 +140,7 @@ export default function AdminCreateEventScreen({ navigation, route }: AdminCreat
       showAlert("Sucesso", isEditing ? "Evento atualizado!" : canPublish ? "Evento criado!" : "Sugestão enviada para aprovação!");
       navigation.goBack();
     },
-    onError: (caught) => {
-      const error = caught as ApiError;
-      showAlert("Erro", error.response?.data?.message || error.message || "Falha na operação.");
-    },
+    onError: (error) => showAlert("O evento não foi salvo", errorMessage(error)),
   });
 
   const handleSalvar = () => {

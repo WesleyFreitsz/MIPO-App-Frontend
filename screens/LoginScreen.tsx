@@ -5,6 +5,7 @@ import { Eye, EyeOff, Lock, Mail, User } from "lucide-react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../services/api";
+import { errorMessage } from "../services/errors";
 import { BirthDateField } from "../components/BirthDateField";
 import { LEGAL_URLS, MIN_AGE, ageOn, legalVersionQuery, openLegalPage, toIsoDate } from "../services/legal";
 import { BackButton, Button, Character, CharacterName, Checkbox, CodeInput, FieldLabel, Input, MipoText, showAlert } from "../components/ui";
@@ -91,9 +92,8 @@ export default function LoginScreen() {
         showAlert("Sucesso", "Senha alterada! Agora faça login.");
         setMode("login");
       }
-    } catch (error: unknown) {
-      const response = (error as { response?: { data?: { message?: string } } }).response;
-      showAlert("Erro", response?.data?.message || "Erro na operação.");
+    } catch (error) {
+      showAlert("Não deu para continuar", errorMessage(error), undefined, "error");
     } finally {
       setIsLoading(false);
     }

@@ -3,14 +3,11 @@ import { Modal, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../services/api";
+import { errorMessage } from "../services/errors";
 import { LEGAL_URLS, MIN_AGE, ageOn, legalVersionQuery, openLegalPage, toIsoDate } from "../services/legal";
 import { BirthDateField } from "./BirthDateField";
 import { Button, Character, Checkbox, MipoText, showAlert } from "./ui";
 import { useTheme } from "../theme/ThemeProvider";
-
-function errorMessage(error: unknown, fallback: string) {
-  return (error as { response?: { data?: { message?: string } } }).response?.data?.message || fallback;
-}
 
 function GateModal({ children }: { children: React.ReactNode }) {
   const { colors } = useTheme();

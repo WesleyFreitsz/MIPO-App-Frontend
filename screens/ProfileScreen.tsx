@@ -5,7 +5,8 @@ import { AtSign, FileText, MapPin, Pencil, Settings, User as UserIcon } from "lu
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../services/api";
-import { uploadMedia, UploadError } from "../services/uploads";
+import { errorMessage } from "../services/errors";
+import { uploadMedia } from "../services/uploads";
 import { Button, FieldLabel, IconButton, Input, MipoText, Screen, SectionHeader, showAlert } from "../components/ui";
 import AchievementsHighlights from "./components/AchievementsHighlights";
 import { FriendsSheet, PerfilHero, PerfilPerson, PerfilStats, PostsGrid } from "./perfil/PerfilParts";
@@ -87,8 +88,9 @@ export default function ProfileScreen({ route, navigation }: ProfileScreenProps)
       if (selectedPost?.id === post.id) setSelectedPost((prev) => (prev ? toggleLike(prev) : prev));
       return { previousPosts };
     },
-    onError: (_error, _post, context) => {
+    onError: (error, _post, context) => {
       queryClient.setQueryData(postsKey, context?.previousPosts);
+      showAlert("Não deu certo", errorMessage(error, "A curtida não foi registrada."));
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: postsKey });
@@ -96,6 +98,7 @@ export default function ProfileScreen({ route, navigation }: ProfileScreenProps)
   });
 
   const commentMutation = useMutation({
+    meta: { errorMessage: "O comentário não foi enviado." },
     mutationFn: (content: string) => api.post(`/posts/${selectedPost?.id}/comments`, { content }),
     onSuccess: () => {
       setCommentText("");
@@ -105,6 +108,7 @@ export default function ProfileScreen({ route, navigation }: ProfileScreenProps)
   });
 
   const deleteCommentMutation = useMutation({
+    meta: { errorMessage: "O comentário não foi apagado." },
     mutationFn: (commentId: string) => api.delete(`/posts/comments/${commentId}`),
     onSuccess: () => {
       refetchComments();
@@ -113,6 +117,7 @@ export default function ProfileScreen({ route, navigation }: ProfileScreenProps)
   });
 
   const editCommentMutation = useMutation({
+    meta: { errorMessage: "O comentário não foi alterado." },
     mutationFn: (data: { id: string; content: string }) => api.patch(`/posts/comments/${data.id}`, { content: data.content }),
     onSuccess: () => {
       setCommentText("");
@@ -122,6 +127,7 @@ export default function ProfileScreen({ route, navigation }: ProfileScreenProps)
   });
 
   const createPrivateChatMutation = useMutation({
+    meta: { errorMessage: "A conversa não abriu." },
     mutationFn: (friendId: string) => api.post(`/chats/private/${friendId}`),
     onSuccess: (res) => {
       setShowFriendsModal(false);
@@ -145,8 +151,7 @@ export default function ProfileScreen({ route, navigation }: ProfileScreenProps)
       setImage(uploadedUrl);
       showAlert("Foto atualizada!");
     } catch (error) {
-      const message = error instanceof UploadError ? error.message : "Não foi possível salvar a nova foto.";
-      showAlert("Não foi possível trocar a foto", message);
+      showAlert("Não foi possível trocar a foto", errorMessage(error, "A nova foto não foi salva."));
     } finally {
       setIsUploading(false);
     }
@@ -162,13 +167,13 @@ export default function ProfileScreen({ route, navigation }: ProfileScreenProps)
   };
 
   const handleSaveProfile = async () => {
-    if (!name || !nickname || !city) return showAlert("Atenção", "Nome, Nickname e Cidade são obrigatórios.");
+    if (!name || !nickname || !city) return showAlert("Falta preencher", "Nome, apelido e cidade são obrigatórios.");
     try {
       await api.patch("/users/profile", { name, nickname, city, bio, avatarUrl: image });
       await refreshUser();
       setEditMode(false);
-    } catch {
-      showAlert("Erro", "Erro ao salvar o perfil.");
+    } catch (error) {
+      showAlert("Não foi possível salvar", errorMessage(error, "Seu perfil continua como estava."));
     }
   };
 
@@ -216,11 +221,11 @@ export default function ProfileScreen({ route, navigation }: ProfileScreenProps)
             <FieldLabel>Nome completo</FieldLabel>
             <Input icon={UserIcon} placeholder="Nome completo" value={name} onChangeText={setName} />
             <FieldLabel>Apelido</FieldLabel>
-            <Input icon={AtSign} placeholder="Nickname" value={nickname} onChangeText={setNickname} autoCapitalize="none" />
+            <Input icon={AtSign} placeholder="Apelido" value={nickname} onChangeText={setNickname} autoCapitalize="none" />
             <FieldLabel>Cidade</FieldLabel>
             <Input icon={MapPin} placeholder="Cidade" value={city} onChangeText={setCity} />
             <FieldLabel>Bio</FieldLabel>
-            <Input icon={FileText} placeholder="Biografia" value={bio} onChangeText={setBio} multiline containerStyle={{ minHeight: 80 }} />
+            <Input icon={FileText} placeholder="Conte do que você gosta de jogar" value={bio} onChangeText={setBio} multiline containerStyle={{ minHeight: 80 }} />
             <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>
               <Button label="Cancelar" variant="ghost" block onPress={() => setEditMode(false)} style={{ flex: 1 }} />
               <Button label="Salvar" variant="red" block loading={isUploading} onPress={handleSaveProfile} style={{ flex: 1 }} />
