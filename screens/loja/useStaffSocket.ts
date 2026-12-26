@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { io } from "socket.io-client";
-import { api, getAccessToken } from "../../services/api";
+import { useSocket } from "../../context/SocketContext";
 import type { Order, OrderTab } from "./lojaTypes";
 
 interface StaffSocketHandlers {
@@ -10,26 +9,27 @@ interface StaffSocketHandlers {
 }
 
 export function useStaffSocket(handlers: StaffSocketHandlers) {
+  const { storeSocket } = useSocket();
   const [connected, setConnected] = useState(false);
   const handlersRef = useRef(handlers);
   handlersRef.current = handlers;
 
   useEffect(() => {
-    const socket = io(api.defaults.baseURL ?? "http://localhost:3000", {
-      transports: ["websocket"],
-      reconnectionAttempts: Infinity,
-      auth: (cb) => cb({ token: getAccessToken() }),
-    });
-    socket.on("connect", () => setConnected(true));
-    socket.on("disconnect", () => setConnected(false));
-    socket.on("order:new", (order: Order) => handlersRef.current.onNewOrder(order));
-    socket.on("order:updated", (order: Order) => handlersRef.current.onOrderUpdated(order));
-    socket.on("tab:closed", (tab: OrderTab) => handlersRef.current.onTabClosed(tab));
-    return () => {
-      socket.removeAllListeners();
-      socket.disconnect();
+    if (!storeSocket) return;
+    const listeners = {
+      connect: () => setConnected(true),
+      disconnect: () => setConnected(false),
+      "order:new": (order: Order) => handlersRef.current.onNewOrder(order),
+      "order:updated": (order: Order) => handlersRef.current.onOrderUpdated(order),
+      "tab:closed": (tab: OrderTab) => handlersRef.current.onTabClosed(tab),
     };
-  }, []);
+    setConnected(storeSocket.connected);
+    Object.entries(listeners).forEach(([event, listener]) => storeSocket.on(event, listener));
+    return () => {
+      Object.entries(listeners).forEach(([event, listener]) => storeSocket.off(event, listener));
+      setConnected(false);
+    };
+  }, [storeSocket]);
 
   return connected;
 }

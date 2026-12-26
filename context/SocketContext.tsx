@@ -1,8 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { AppState } from "react-native";
-import { io, Socket } from "socket.io-client";
+import type { Socket } from "socket.io-client";
 import { useQueryClient } from "@tanstack/react-query";
-import { api, getAccessToken, isAccessTokenExpired, refreshAccessToken } from "../services/api";
+import { api } from "../services/api";
+import { newClientId } from "../services/clientId";
+import { openConnection } from "../services/realtime";
 import { isLocalFile, uploadMedia } from "../services/uploads";
 import { useAuth } from "./AuthContext";
 import { ChatMessageItem, ChatReplyPreview, MessagesCache, messagesQueryKey } from "../screens/chat/chatTypes";
@@ -24,6 +25,7 @@ interface SendAck {
 }
 
 interface SocketContextData {
+  storeSocket: Socket | null;
   socket: Socket | null;
   status: SocketStatus;
   pendingByChat: Record<string, ChatMessageItem[]>;
@@ -37,18 +39,13 @@ interface SocketContextData {
 }
 
 const ACK_TIMEOUT_MS = 10_000;
-const AUTH_RETRY_DELAY_MS = 5_000;
-const WS_URL = api.defaults.baseURL || "http://localhost:3000";
 
 const SocketContext = createContext<SocketContextData>({} as SocketContextData);
-
-function newClientId() {
-  return `c-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
 
 export function SocketProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const [storeSocket, setStoreSocket] = useState<Socket | null>(null);
   const [socket, setSocket] = useState<Socket | null>(null);
   const [status, setStatus] = useState<SocketStatus>("disconnected");
   const [pendingByChat, setPendingByChat] = useState<Record<string, ChatMessageItem[]>>({});
@@ -76,44 +73,49 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!user?.id) return;
 
-    const instance = io(`${WS_URL}/chats`, {
-      transports: ["websocket"],
-      reconnection: true,
-      reconnectionAttempts: Infinity,
-      reconnectionDelay: 1000,
-      reconnectionDelayMax: 5000,
-      auth: (cb) => cb({ token: getAccessToken() }),
-    });
+    const { socket: instance, close } = openConnection("/");
     let hasConnected = false;
-    let authRetry: ReturnType<typeof setTimeout> | undefined;
-    let disposed = false;
+    const refresh = (...queryKey: string[]) => queryClient.invalidateQueries({ queryKey });
+    const refreshAvisos = () => {
+      refresh("notifications");
+      refresh("friendRequests");
+    };
+
+    instance.on("connect", () => {
+      instance.emit("auth");
+      if (hasConnected) refreshAvisos();
+      hasConnected = true;
+    });
+    instance.on("notification:new", refreshAvisos);
+    instance.on("store:presence-changed", () => refresh("store", "present"));
+    instance.on("tab:closed", () => refresh("reviews", "pending"));
+    instance.on("play-calls:changed", () => refresh("playCalls"));
+    setStoreSocket(instance);
+
+    return () => {
+      close();
+      setStoreSocket(null);
+    };
+  }, [user?.id, queryClient]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+
+    const { socket: instance, close } = openConnection("/chats");
+    const joined = joinedChats.current;
+    let hasConnected = false;
 
     instance.on("connect", () => {
       setStatus("connected");
-      joinedChats.current.forEach((chatId) => instance.emit("chat:join", { chatId }));
+      joined.forEach((chatId) => instance.emit("chat:join", { chatId }));
       if (hasConnected) {
         queryClient.invalidateQueries({ queryKey: ["chats"] });
-        joinedChats.current.forEach((chatId) => queryClient.invalidateQueries({ queryKey: messagesQueryKey(chatId) }));
+        joined.forEach((chatId) => queryClient.invalidateQueries({ queryKey: messagesQueryKey(chatId) }));
       }
       hasConnected = true;
     });
-
-    instance.on("disconnect", () => setStatus(instance.active ? "connecting" : "disconnected"));
-
-    instance.on("connect_error", () => {
-      setStatus("connecting");
-      // Rejeição do middleware de auth desliga a reconexão automática; renova o token vencido e tenta de novo.
-      if (!instance.active) {
-        clearTimeout(authRetry);
-        authRetry = setTimeout(() => {
-          const renewal = isAccessTokenExpired() ? refreshAccessToken().catch(() => null) : Promise.resolve(getAccessToken());
-          renewal.then((accessToken) => {
-            if (accessToken && !disposed) instance.connect();
-          });
-        }, AUTH_RETRY_DELAY_MS);
-      }
-    });
-
+    instance.on("disconnect", () => setStatus("connecting"));
+    instance.on("connect_error", () => setStatus("connecting"));
     instance.on("message:new", confirmMessage);
 
     instance.on("message:updated", (message: ChatMessageItem) => {
@@ -128,19 +130,13 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
 
     instance.on("chat:list-update", () => queryClient.invalidateQueries({ queryKey: ["chats"] }));
 
-    const appStateSubscription = AppState.addEventListener("change", (state) => {
-      if (state === "active" && !instance.connected) instance.connect();
-    });
-
     setStatus("connecting");
     setSocket(instance);
 
     return () => {
-      disposed = true;
-      clearTimeout(authRetry);
-      appStateSubscription.remove();
-      instance.removeAllListeners();
-      instance.disconnect();
+      close();
+      joined.clear();
+      setPendingByChat({});
       setSocket(null);
       setStatus("disconnected");
     };
@@ -238,8 +234,8 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ socket, status, pendingByChat, joinChat, leaveChat, sendMessage, retryMessage, discardMessage, markRead, setTyping }),
-    [socket, status, pendingByChat, joinChat, leaveChat, sendMessage, retryMessage, discardMessage, markRead, setTyping],
+    () => ({ storeSocket, socket, status, pendingByChat, joinChat, leaveChat, sendMessage, retryMessage, discardMessage, markRead, setTyping }),
+    [storeSocket, socket, status, pendingByChat, joinChat, leaveChat, sendMessage, retryMessage, discardMessage, markRead, setTyping],
   );
 
   return <SocketContext.Provider value={value}>{children}</SocketContext.Provider>;
