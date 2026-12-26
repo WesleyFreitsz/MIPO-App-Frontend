@@ -2,7 +2,7 @@ import { readdir, mkdir } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 
-const sourceDir = "docs/superpowers/specs/2026-10-23-redesign-festa-mipo/personagens";
+const sourceDir = "docs/personagens";
 const targetDir = "assets/characters";
 
 const groups = [
