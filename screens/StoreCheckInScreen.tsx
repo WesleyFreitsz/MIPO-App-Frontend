@@ -7,6 +7,7 @@ import { Camera, Check } from "lucide-react-native";
 import { Button, Character, EmptyState, LoadingState, MipoText, Screen, ScreenHeader } from "../components/ui";
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, stroke } from "../theme/tokens";
+import { IS_DEMO } from "../services/environment";
 import { errorMessage } from "../services/errors";
 import { checkinCodeFromScan } from "./loja/storeTypes";
 import { useStoreCheckIn } from "./loja/useStorePresence";
@@ -67,6 +68,16 @@ export default function StoreCheckInScreen({ embedded = false }: { embedded?: bo
           title="Check-in não rolou"
           message={state.message}
           action={{ label: "Ler de novo", onPress: scanAgain }}
+        />
+      );
+    }
+    if (IS_DEMO) {
+      return (
+        <EmptyState
+          character="dado2"
+          title="Aqui a câmera lê o QR do balcão"
+          message="Na demonstração não há balcão, então o botão faz a leitura por você."
+          action={{ label: "Simular a leitura", onPress: () => submit("demonstracao") }}
         />
       );
     }

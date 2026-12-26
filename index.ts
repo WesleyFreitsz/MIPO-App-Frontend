@@ -1,12 +1,16 @@
 import { registerRootComponent } from "expo";
 
-import App from "./App";
+const MIN_SHELL_WIDTH = 900;
 
-if (__DEV__ && process.env.EXPO_PUBLIC_MIPO_PREVIEW === "1") {
-  require("./preview/mockApi").installPreviewMode();
+if (process.env.EXPO_PUBLIC_MIPO_PREVIEW === "1") {
+  const page = globalThis.window;
+  const showsShell = page?.top !== undefined && page.top === page && page.innerWidth >= MIN_SHELL_WIDTH;
+  if (showsShell) {
+    registerRootComponent(require("./preview/DemoShell").default);
+  } else {
+    require("./preview/mockApi").installPreviewMode();
+    registerRootComponent(require("./App").default);
+  }
+} else {
+  registerRootComponent(require("./App").default);
 }
-
-// registerRootComponent calls AppRegistry.registerComponent('main', () => App);
-// It also ensures that whether you load the app in Expo Go or in a native build,
-// the environment is set up appropriately
-registerRootComponent(App);
