@@ -678,7 +678,7 @@ export default function AdminAchievementsScreen() {
               <>
                 <FieldLabel>3. Selecione os usuários</FieldLabel>
                 {awardAction === "retirar" && (
-                  <MipoText variant="caption" color="red" style={{ marginBottom: 8 }}>
+                  <MipoText variant="caption" color="redInk" style={{ marginBottom: 8 }}>
                     Mostrando apenas usuários que já possuem esta conquista.
                   </MipoText>
                 )}

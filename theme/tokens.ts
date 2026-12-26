@@ -22,6 +22,12 @@ export type ColorName =
   | "onColor"
   | "onPink"
   | "success"
+  | "pinkInk"
+  | "redInk"
+  | "paper"
+  | "cardboard"
+  | "gloss"
+  | "shade"
   | "overlay";
 
 export type Palette = Record<ColorName, string>;
@@ -50,10 +56,16 @@ const light: Palette = {
   orange: "#F59A23",
   tab: "#1E1414",
   tabText: "#F6E22D",
-  tabMuted: "#8D7B5E",
+  tabMuted: "#A8957A",
   onColor: "#1E1414",
   onPink: "#FFFFFF",
   success: "#3DBE5B",
+  pinkInk: "#B80F56",
+  redInk: "#B81C21",
+  paper: "#FFFBEF",
+  cardboard: "#DDC79A",
+  gloss: "rgba(255,255,255,0.75)",
+  shade: "rgba(30,20,20,0.10)",
   overlay: "rgba(20,10,15,0.55)",
 };
 
@@ -77,16 +89,22 @@ const dark: Palette = {
   orange: "#F7A940",
   tab: "#0B070D",
   tabText: "#F4DB3A",
-  tabMuted: "#7C6A80",
+  tabMuted: "#9C8AA0",
   onColor: "#1E1414",
-  onPink: "#FFFFFF",
+  onPink: "#1E1414",
   success: "#3DBE5B",
+  pinkInk: "#FF8AB8",
+  redInk: "#FF8A8C",
+  paper: "#FBEFD3",
+  cardboard: "#6B5570",
+  gloss: "rgba(255,255,255,0.35)",
+  shade: "rgba(0,0,0,0.22)",
   overlay: "rgba(0,0,0,0.6)",
 };
 
 export const palettes: Record<ColorScheme, Palette> = { light, dark };
 
-const accentsWithLightForeground: AccentName[] = ["pink", "red"];
+const accentsWithLightForeground: AccentName[] = ["pink", "red", "blue"];
 
 export function foregroundOn(accent: AccentName, palette: Palette): string {
   return accentsWithLightForeground.includes(accent) ? palette.onPink : palette.onColor;
@@ -98,7 +116,9 @@ export const radius = { chip: 999, icon: 12, button: 14, input: 14, tile: 16, ca
 
 export const stroke = { regular: 2.5, thin: 2, thick: 3 } as const;
 
-export const offset = { card: 4, button: 3, hero: 5 } as const;
+export const offset = { card: 5, button: 4, small: 2 } as const;
+
+export const PAPER_THICKNESS = 2;
 
 export const fontFamily = {
   display: "Fredoka_700Bold",
@@ -114,24 +134,11 @@ export const typeScale = {
   screenTitle: 26,
   section: 18,
   cardTitle: 16,
-  body: 13,
-  caption: 12,
-  micro: 10.5,
+  body: 15,
+  caption: 13,
+  micro: 12,
 } as const;
 
-export const chatNameColors = [
-  "#FF5733",
-  "#33A1FF",
-  "#9B59B6",
-  "#2ECC71",
-  "#E67E22",
-  "#E74C3C",
-  "#1ABC9C",
-  "#F1C40F",
-  "#34495E",
-  "#FF1493",
-  "#00CED1",
-  "#FF8C00",
-] as const;
+export const chatNameColors = ["#C81F24", "#C20F5A", "#A15400", "#5A6B0F", "#1F7562", "#3556B8", "#6B4BB8", "#8A4A2B"] as const;
 
-export { contrastRatio } from "./contrast";
+export { contrastRatio, legibleOn } from "./contrast";

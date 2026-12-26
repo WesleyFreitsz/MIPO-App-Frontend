@@ -1,4 +1,4 @@
-import { AccentName, contrastRatio, foregroundOn, palettes } from "../tokens";
+import { AccentName, chatNameColors, contrastRatio, foregroundOn, legibleOn, palettes, typeScale } from "../tokens";
 
 const accents: AccentName[] = ["yellow", "red", "pink", "lime", "teal", "blue", "lilac", "orange"];
 const schemes = ["light", "dark"] as const;
@@ -39,18 +39,47 @@ describe("palettes", () => {
     }
   });
 
-  test.each(schemes)("texto sobre cores de destaque passa AA grande (3:1) em %s", (scheme) => {
+  test.each(schemes)("tintas de texto coloridas passam AA sobre fundos em %s", (scheme) => {
+    const p = palettes[scheme];
+    for (const ink of [p.pinkInk, p.redInk]) {
+      for (const bg of [p.bg, p.surface, p.surface2]) expect(contrastRatio(ink, bg)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  test.each(schemes)("texto sobre cores de destaque passa AA em %s", (scheme) => {
     const p = palettes[scheme];
     for (const accent of accents) {
-      expect(contrastRatio(foregroundOn(accent, p), p[accent])).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(foregroundOn(accent, p), p[accent])).toBeGreaterThanOrEqual(4.5);
     }
   });
 
   test.each(schemes)("rótulos da barra de abas são legíveis em %s", (scheme) => {
     const p = palettes[scheme];
     expect(contrastRatio(p.tabText, p.tab)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(p.tabMuted, p.tab)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(p.tabMuted, p.tab)).toBeGreaterThanOrEqual(4.5);
   });
+});
+
+describe("cores de nome no chat", () => {
+  test.each(schemes)("toda cor oferecida fica legível no balão em %s", (scheme) => {
+    const { surface, text } = palettes[scheme];
+    for (const color of chatNameColors) expect(contrastRatio(legibleOn(color, surface, text), surface)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test("uma cor antiga guardada no servidor é escurecida até dar para ler", () => {
+    const { surface, text } = palettes.light;
+    expect(contrastRatio("#F1C40F", surface)).toBeLessThan(2);
+    expect(contrastRatio(legibleOn("#F1C40F", surface, text), surface)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test("valor inválido cai na cor do texto", () => {
+    expect(legibleOn("rgb(1,2,3)", "#FFFFFF", "#1E1414")).toBe("#1E1414");
+  });
+});
+
+test("corpo tem no mínimo 14 e legenda no mínimo 12", () => {
+  expect(typeScale.body).toBeGreaterThanOrEqual(14);
+  expect(Math.min(typeScale.caption, typeScale.micro)).toBeGreaterThanOrEqual(12);
 });
 
 describe("foregroundOn", () => {

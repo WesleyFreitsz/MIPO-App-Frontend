@@ -14,10 +14,10 @@ export function CountBadge({ count, style, testID }: { count: number; style?: St
       accessibilityLabel={`${count} novos`}
       style={[
         {
-          minWidth: 18,
-          height: 18,
+          minWidth: 22,
+          height: 22,
           paddingHorizontal: 4,
-          borderRadius: 9,
+          borderRadius: 11,
           backgroundColor: colors.red,
           borderWidth: 2,
           borderColor: colors.tab,
@@ -27,7 +27,7 @@ export function CountBadge({ count, style, testID }: { count: number; style?: St
         style,
       ]}
     >
-      <MipoText variant="micro" color="onPink" style={{ fontSize: 10, lineHeight: 12 }}>
+      <MipoText variant="micro" color="onPink" style={{ lineHeight: 16 }}>
         {count > 99 ? "99+" : String(count)}
       </MipoText>
     </Animated.View>

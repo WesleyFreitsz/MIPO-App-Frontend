@@ -34,6 +34,9 @@ export function BottomSheet({ visible, onClose, children, contentStyle }: Bottom
           entering={reducedMotion ? FadeIn.duration(200) : SlideInDown.duration(240).easing(Easing.out(Easing.cubic))}
           style={[
             {
+              width: "100%",
+              maxWidth: 640,
+              alignSelf: "center",
               maxHeight: "92%",
               backgroundColor: colors.bg,
               borderTopWidth: stroke.thick,

@@ -37,7 +37,7 @@ export function DateBlock({ date, testID }: { date: Date; testID?: string }) {
       accessible
       accessibilityLabel={formatDateLong(date)}
       style={{
-        width: 48,
+        width: 52,
         borderWidth: stroke.regular,
         borderColor: colors.line,
         borderRadius: 12,
@@ -46,7 +46,7 @@ export function DateBlock({ date, testID }: { date: Date; testID?: string }) {
       }}
     >
       <View style={{ backgroundColor: colors.red, paddingVertical: 2, alignItems: "center" }}>
-        <MipoText variant="micro" color="onPink" style={{ fontSize: 10 }}>
+        <MipoText variant="micro" color="onPink">
           {weekdayShort(date)}
         </MipoText>
       </View>

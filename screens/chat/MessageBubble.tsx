@@ -3,7 +3,7 @@ import { Image, Pressable, View } from "react-native";
 import { AlertCircle, CheckCheck, Clock } from "lucide-react-native";
 import { MipoText } from "../../components/ui";
 import { useTheme } from "../../theme/ThemeProvider";
-import { stroke } from "../../theme/tokens";
+import { legibleOn, palettes, stroke } from "../../theme/tokens";
 import { ChatMessageItem, colorForName, displayLabel, formatMessageTime } from "./chatTypes";
 import { groupReactions } from "./messageCache";
 
@@ -45,7 +45,7 @@ export function MessageBubble({ message, isOwn, currentUserId, onLongPress, onRe
         }}
       >
         {!isOwn && author ? (
-          <MipoText variant="micro" style={{ color: message.member?.customColor || colorForName(author), marginBottom: 2 }}>
+          <MipoText variant="micro" style={{ color: legibleOn(message.member?.customColor || colorForName(author), colors.surface, colors.text), marginBottom: 2 }}>
             {author}
           </MipoText>
         ) : null}
@@ -55,12 +55,12 @@ export function MessageBubble({ message, isOwn, currentUserId, onLongPress, onRe
               {displayLabel(message.replyTo.user) || "Mensagem"}
             </MipoText>
             <MipoText variant="caption" numberOfLines={2} style={{ color: foreground }}>
-              {message.replyTo.isDeleted ? "Mensagem apagada" : message.replyTo.content || "📷 Imagem"}
+              {message.replyTo.isDeleted ? "Mensagem apagada" : message.replyTo.content || "Imagem"}
             </MipoText>
           </View>
         ) : null}
         {message.isDeleted ? (
-          <MipoText variant="body" style={{ color: foreground, opacity: 0.6, fontStyle: "italic" }}>
+          <MipoText variant="body" style={{ color: foreground, fontStyle: "italic" }}>
             Esta mensagem foi apagada.
           </MipoText>
         ) : (
@@ -81,16 +81,16 @@ export function MessageBubble({ message, isOwn, currentUserId, onLongPress, onRe
         )}
         <View style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-end", gap: 4, marginTop: 2 }}>
           {message.isEdited && !message.isDeleted ? (
-            <MipoText variant="micro" style={{ color: foreground, opacity: 0.6, fontStyle: "italic" }}>
+            <MipoText variant="micro" style={{ color: foreground, fontStyle: "italic" }}>
               editado
             </MipoText>
           ) : null}
           {failed ? (
-            <MipoText variant="micro" style={{ color: colors.red }}>
+            <MipoText variant="micro" style={{ color: isOwn ? palettes.light.redInk : colors.redInk }}>
               Falhou. Toque para reenviar
             </MipoText>
           ) : (
-            <MipoText variant="micro" style={{ color: foreground, opacity: 0.6 }}>
+            <MipoText variant="micro" style={{ color: foreground }}>
               {formatMessageTime(message.createdAt)}
             </MipoText>
           )}

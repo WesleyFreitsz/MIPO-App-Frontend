@@ -148,7 +148,7 @@ export function PostDetailModal({
 
         {editingComment ? (
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.surface2 }}>
-            <MipoText variant="micro" color="pink">
+            <MipoText variant="micro" color="pinkInk">
               Editando comentário...
             </MipoText>
             <Pressable accessibilityRole="button" accessibilityLabel="Cancelar edição" hitSlop={10} onPress={onCancelEditComment}>

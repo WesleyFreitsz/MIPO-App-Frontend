@@ -71,7 +71,7 @@ function Confetti({ piece, index }: { piece: ConfettiPiece; index: number }) {
           borderRadius: 3,
           borderWidth: stroke.thin,
           borderColor: colors.line,
-          backgroundColor: piece.color === "white" ? colors.onPink : colors[piece.color],
+          backgroundColor: piece.color === "white" ? "#FFFFFF" : colors[piece.color],
         },
         style,
       ]}

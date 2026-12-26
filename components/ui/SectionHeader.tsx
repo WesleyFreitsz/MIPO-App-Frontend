@@ -1,5 +1,6 @@
 import React from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { Button } from "./Button";
 import { MipoText } from "./Text";
 
 export interface SectionHeaderProps {
@@ -9,21 +10,12 @@ export interface SectionHeaderProps {
 
 export function SectionHeader({ title, action }: SectionHeaderProps) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginTop: 18, marginBottom: 10 }}>
-      <MipoText variant="section" accessibilityRole="header">
+    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, marginTop: 20, marginBottom: 12 }}>
+      <MipoText variant="section" accessibilityRole="header" style={{ flexShrink: 1 }}>
         {title}
       </MipoText>
       {action ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={action.accessibilityLabel ?? action.label}
-          onPress={action.onPress}
-          hitSlop={12}
-        >
-          <MipoText variant="micro" color="pink" style={{ fontSize: 12 }}>
-            {action.label}
-          </MipoText>
-        </Pressable>
+        <Button label={action.label} accessibilityLabel={action.accessibilityLabel} variant="ghost" size="sm" onPress={action.onPress} style={{ marginRight: 4 }} />
       ) : null}
     </View>
   );

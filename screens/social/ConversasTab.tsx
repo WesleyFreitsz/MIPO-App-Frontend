@@ -47,7 +47,7 @@ function ChatRow({ chat, display, onPress }: { chat: SocialChat; display: ChatDi
           <MipoText variant="cardTitle" numberOfLines={1} style={{ flex: 1 }}>
             {display.title}
           </MipoText>
-          <MipoText variant="micro" style={unread > 0 ? { color: colors.pink } : undefined}>
+          <MipoText variant="micro" style={unread > 0 ? { color: colors.pinkInk } : undefined}>
             {formatChatTime(chat.lastMessage?.createdAt)}
           </MipoText>
         </View>

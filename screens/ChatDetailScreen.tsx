@@ -477,7 +477,7 @@ export default function ChatDetailScreen({ route, navigation }: ChatDetailScreen
             <MipoText variant="cardTitle" numberOfLines={1} style={{ color: headerForeground }}>
               {displayName || "Conversa"}
             </MipoText>
-            <MipoText variant="micro" numberOfLines={1} style={{ color: headerForeground, opacity: 0.75 }}>
+            <MipoText variant="micro" numberOfLines={1} style={{ color: headerForeground }}>
               {headerSubtitle}
             </MipoText>
           </View>
@@ -526,11 +526,11 @@ export default function ChatDetailScreen({ route, navigation }: ChatDetailScreen
         {replyingTo ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.surface2 }}>
             <View style={{ flex: 1, minWidth: 0, borderLeftWidth: 3, borderLeftColor: colors.pink, paddingLeft: 8 }}>
-              <MipoText variant="micro" color="pink">
+              <MipoText variant="micro" color="pinkInk">
                 Respondendo {displayLabel(replyingTo.user)}
               </MipoText>
               <MipoText variant="caption" numberOfLines={1}>
-                {replyingTo.content || "📷 Imagem"}
+                {replyingTo.content || "Imagem"}
               </MipoText>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="Cancelar resposta" hitSlop={10} onPress={() => setReplyingTo(null)}>
@@ -541,7 +541,7 @@ export default function ChatDetailScreen({ route, navigation }: ChatDetailScreen
 
         {editingMessage ? (
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.surface2 }}>
-            <MipoText variant="micro" color="pink">
+            <MipoText variant="micro" color="pinkInk">
               Editando mensagem...
             </MipoText>
             <Pressable

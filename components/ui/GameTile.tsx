@@ -1,5 +1,6 @@
 import React from "react";
 import { DimensionValue, Image, View, ViewStyle } from "react-native";
+import { StickerBase, StickerGloss } from "../../motion/Sticker";
 import { StickerPressable } from "../../motion/StickerPressable";
 import { useTheme } from "../../theme/ThemeProvider";
 import { AccentName, foregroundOn, offset, radius, stroke } from "../../theme/tokens";
@@ -42,11 +43,11 @@ export function GameTile({ name, meta, tone, tilt = 0, width, height = 104, imag
         />
       ) : null}
       <View style={imageUrl ? { backgroundColor: colors.surface, padding: 6, borderTopWidth: stroke.thin, borderTopColor: colors.line } : { padding: 8 }}>
-        <MipoText variant="cardTitle" numberOfLines={2} style={{ color: foreground, fontSize: 14, lineHeight: 18 }}>
+        <MipoText variant="cardTitle" numberOfLines={2} style={{ color: foreground, fontSize: 15, lineHeight: 18 }}>
           {name}
         </MipoText>
         {meta ? (
-          <MipoText variant="micro" numberOfLines={1} style={{ color: foreground, opacity: 0.8 }}>
+          <MipoText variant="micro" numberOfLines={1} style={{ color: foreground }}>
             {meta}
           </MipoText>
         ) : null}
@@ -62,6 +63,7 @@ export function GameTile({ name, meta, tone, tilt = 0, width, height = 104, imag
         accessibilityLabel={name}
         onPress={onPress}
         radius={radius.tile}
+        touch="peel"
         shadowOffset={offset.button}
         style={outer}
         faceStyle={face}
@@ -73,19 +75,11 @@ export function GameTile({ name, meta, tone, tilt = 0, width, height = 104, imag
 
   return (
     <View testID={testID} style={outer}>
-      <View
-        pointerEvents="none"
-        style={{
-          position: "absolute",
-          top: offset.button,
-          left: offset.button,
-          right: -offset.button,
-          bottom: -offset.button,
-          borderRadius: radius.tile,
-          backgroundColor: colors.shadow,
-        }}
-      />
-      <View style={face}>{content}</View>
+      <StickerBase shadowOffset={offset.button} radius={radius.tile} />
+      <View style={face}>
+        <StickerGloss radius={radius.tile} />
+        {content}
+      </View>
     </View>
   );
 }

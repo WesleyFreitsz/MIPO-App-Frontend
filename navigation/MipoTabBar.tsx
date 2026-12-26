@@ -57,14 +57,13 @@ export function MipoTabBar({ state, descriptors, navigation, insets }: BottomTab
   const { colors } = useTheme();
 
   return (
+    <View pointerEvents="box-none" style={{ position: "absolute", left: 10, right: 10, bottom: insets.bottom + 12, alignItems: "center" }}>
     <View
       testID="mipo-tab-bar"
       accessibilityRole="tablist"
       style={{
-        position: "absolute",
-        left: 10,
-        right: 10,
-        bottom: insets.bottom + 12,
+        width: "100%",
+        maxWidth: 560,
         height: TAB_BAR_HEIGHT,
         borderRadius: 22,
         borderWidth: stroke.regular,
@@ -102,7 +101,7 @@ export function MipoTabBar({ state, descriptors, navigation, insets }: BottomTab
             <View>
               <TabIcon icon={Icon} focused={focused} />
               {typeof badge === "number" ? (
-                <CountBadge count={badge} style={{ position: "absolute", top: -6, right: -10 }} />
+                <CountBadge count={badge} style={{ position: "absolute", top: -8, right: -12 }} />
               ) : badge !== undefined ? (
                 <View
                   testID={`tab-dot-${route.name}`}
@@ -120,12 +119,13 @@ export function MipoTabBar({ state, descriptors, navigation, insets }: BottomTab
                 />
               ) : null}
             </View>
-            <MipoText variant="micro" style={{ fontSize: 10, color: focused ? colors.tabText : colors.tabMuted }}>
+            <MipoText variant="micro" numberOfLines={1} style={{ color: focused ? colors.tabText : colors.tabMuted }}>
               {label}
             </MipoText>
           </Pressable>
         );
       })}
+    </View>
     </View>
   );
 }

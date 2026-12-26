@@ -46,7 +46,7 @@ export function Chip({ label, tone = "neutral", icon: Icon, onPress, selected, s
   const content = (
     <>
       {Icon ? <Icon color={foreground} size={medium ? 14 : 12} strokeWidth={2.6} /> : null}
-      <MipoText variant="micro" numberOfLines={1} style={{ color: foreground, fontSize: medium ? 13 : 11, lineHeight: medium ? 17 : 14, flexShrink: 0 }}>
+      <MipoText variant="micro" numberOfLines={1} style={{ color: foreground, fontSize: medium ? 14 : 12, lineHeight: medium ? 18 : 16, flexShrink: 0 }}>
         {label}
       </MipoText>
     </>

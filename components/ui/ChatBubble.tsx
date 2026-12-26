@@ -32,7 +32,7 @@ export function ChatBubble({ text, mine, time, author, children, testID }: ChatB
       }}
     >
       {author ? (
-        <MipoText variant="micro" style={{ color: colors.pink, marginBottom: 2 }}>
+        <MipoText variant="micro" style={{ color: colors.pinkInk, marginBottom: 2 }}>
           {author}
         </MipoText>
       ) : null}
@@ -43,7 +43,7 @@ export function ChatBubble({ text, mine, time, author, children, testID }: ChatB
         </MipoText>
       ) : null}
       {time ? (
-        <MipoText variant="micro" style={{ color: foreground, opacity: 0.6, alignSelf: "flex-end", marginTop: 2 }}>
+        <MipoText variant="micro" style={{ color: foreground, alignSelf: "flex-end", marginTop: 2 }}>
           {time}
         </MipoText>
       ) : null}
