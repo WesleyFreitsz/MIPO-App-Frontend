@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { useSocket } from "../context/SocketContext";
-import { AlertButton, Avatar, BackButton, IconButton, Input, MipoText, showAlert } from "../components/ui";
+import { AlertButton, Avatar, BackButton, EmptyState, ErrorState, IconButton, Input, LoadingState, MipoText, showAlert } from "../components/ui";
 import { StaggerIn } from "../motion/StaggerIn";
 import { useTheme } from "../theme/ThemeProvider";
 import { EventoDetail } from "../types";
@@ -104,7 +104,7 @@ export default function ChatDetailScreen({ route, navigation }: ChatDetailScreen
 
   const { socket, status, pendingByChat, joinChat, leaveChat, sendMessage, retryMessage, discardMessage, markRead, setTyping } = useSocket();
 
-  const { data: messagesData, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
+  const { data: messagesData, isLoading: loadingMessages, isError: messagesFailed, refetch: refetchMessages, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
     queryKey: messagesQueryKey(chatId),
     queryFn: async ({ pageParam }): Promise<MessagesPage> =>
       (await api.get(`/chats/${chatId}/messages`, { params: { before: pageParam ?? undefined, take: PAGE_SIZE } })).data,
@@ -505,6 +505,17 @@ export default function ChatDetailScreen({ route, navigation }: ChatDetailScreen
       ) : null}
 
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+        {allMessages.length === 0 ? (
+          <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: 14 }}>
+            {loadingMessages ? (
+              <LoadingState label="Buscando a conversa..." skeletons={0} />
+            ) : messagesFailed ? (
+              <ErrorState onRetry={() => refetchMessages()} />
+            ) : (
+              <EmptyState character="carta3" title="Comece a conversa" message="Que tal combinar a próxima partida?" />
+            )}
+          </View>
+        ) : (
         <FlatList
           inverted
           data={allMessages}
@@ -529,6 +540,7 @@ export default function ChatDetailScreen({ route, navigation }: ChatDetailScreen
           onEndReachedThreshold={0.5}
           ListFooterComponent={isFetchingNextPage ? <ActivityIndicator color={colors.pink} style={{ margin: 20 }} /> : undefined}
         />
+        )}
 
         {replyingTo ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.surface2 }}>

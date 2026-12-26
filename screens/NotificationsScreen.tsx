@@ -15,8 +15,10 @@ import {
   Character,
   Checkbox,
   EmptyState,
+  ErrorState,
   IconBox,
   IconButton,
+  LoadingState,
   MipoText,
   Screen,
   SegmentedControl,
@@ -104,6 +106,8 @@ export default function NotificationsScreen() {
     hasNextPage: hasNextReqs,
     refetch: refetchReqs,
     isFetching: isFetchingReqs,
+    isLoading: isLoadingReqs,
+    isError: reqsFailed,
   } = useInfiniteQuery({
     queryKey: ["friendRequests"],
     queryFn: async ({ pageParam = 0 }): Promise<Page<FriendRequestItem>> =>
@@ -118,6 +122,8 @@ export default function NotificationsScreen() {
     hasNextPage: hasNextNotifs,
     refetch: refetchNotifs,
     isFetching: isFetchingNotifs,
+    isLoading: isLoadingNotifs,
+    isError: notifsFailed,
   } = useInfiniteQuery({
     queryKey: ["notifications", "infinite"],
     queryFn: async ({ pageParam = 0 }): Promise<Page<NotificationItem>> =>
@@ -253,7 +259,11 @@ export default function NotificationsScreen() {
           ) : null
         }
         ListEmptyComponent={
-          activeTab === "requests" ? (
+          (activeTab === "requests" ? isLoadingReqs : isLoadingNotifs) ? (
+            <LoadingState label="Buscando seus avisos..." skeletons={2} />
+          ) : (activeTab === "requests" ? reqsFailed : notifsFailed) ? (
+            <ErrorState onRetry={onRefresh} />
+          ) : activeTab === "requests" ? (
             <EmptyState character="quebraCabeca3" title="Nenhum pedido por aqui" message="Quando alguém quiser ser seu amigo, aparece aqui." />
           ) : (
             <EmptyState

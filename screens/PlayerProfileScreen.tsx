@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../services/api";
 import { errorMessage } from "../services/errors";
 import { useAuth } from "../context/AuthContext";
-import { BackButton, Button, Hero, Screen, SectionHeader, Skeleton, showAlert } from "../components/ui";
+import { BackButton, Button, ErrorState, Hero, Screen, SectionHeader, Skeleton, showAlert } from "../components/ui";
 import { durations } from "../motion/tokens";
 import AchievementsHighlights from "./components/AchievementsHighlights";
 import { PlayHistorySection } from "./perfil/PlayHistorySection";
@@ -65,7 +65,7 @@ export default function PlayerProfileScreen({ route, navigation }: PlayerProfile
 
   const obtainedAchCount = achievementsData.filter((a) => a.isObtained).length;
 
-  const { data: userData, isLoading: userLoading } = useQuery<PerfilPerson>({
+  const { data: userData, isError: userFailed, refetch: refetchUser } = useQuery<PerfilPerson>({
     queryKey: ["user", userId],
     queryFn: async () => (await api.get(`/users/${userId}`)).data,
   });
@@ -241,7 +241,16 @@ export default function PlayerProfileScreen({ route, navigation }: PlayerProfile
 
   const backButton = <BackButton onPress={() => navigation.goBack()} />;
 
-  if (userLoading || !userData) {
+  if (!userData && userFailed) {
+    return (
+      <Screen>
+        <View style={{ paddingTop: 6 }}>{backButton}</View>
+        <ErrorState onRetry={() => refetchUser()} />
+      </Screen>
+    );
+  }
+
+  if (!userData) {
     return (
       <Screen scroll safeTop={false}>
         <Hero tone="teal" paddingTop={insets.top + 6} style={{ alignItems: "center", gap: 10 }}>

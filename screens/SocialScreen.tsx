@@ -93,6 +93,7 @@ export default function SocialScreen({ navigation, route }: SocialScreenProps) {
     data: feedData,
     refetch: refetchFeed,
     isLoading: isLoadingFeed,
+    isError: feedFailed,
     fetchNextPage: fetchNextFeedPage,
     hasNextPage: hasMoreFeed,
     isFetchingNextPage: isFetchingMoreFeed,
@@ -110,7 +111,7 @@ export default function SocialScreen({ navigation, route }: SocialScreenProps) {
     return (feedData?.pages.flatMap((page) => page.data) ?? []).filter((post) => !seen.has(post.id) && seen.add(post.id));
   }, [feedData]);
 
-  const { data: chatsData, refetch: refetchChats, isLoading: isLoadingChats } = useQuery<Paginated<SocialChat>>({
+  const { data: chatsData, refetch: refetchChats, isLoading: isLoadingChats, isError: chatsFailed } = useQuery<Paginated<SocialChat>>({
     queryKey: ["chats"],
     queryFn: async () => (await api.get("/chats")).data,
   });
@@ -284,6 +285,7 @@ export default function SocialScreen({ navigation, route }: SocialScreenProps) {
           <FeedTab
             posts={feedPosts}
             loading={isLoadingFeed}
+            failed={feedFailed}
             currentUser={currentUser}
             bottomReserve={bottomReserve}
             onRefresh={refetchFeed}
@@ -314,6 +316,7 @@ export default function SocialScreen({ navigation, route }: SocialScreenProps) {
           <ConversasTab
             chats={filterChats(chatsData?.data, chatFilter)}
             loading={isLoadingChats}
+            failed={chatsFailed}
             filter={chatFilter}
             userId={user?.id}
             bottomReserve={bottomReserve}

@@ -11,6 +11,7 @@ import {
   Character,
   Chip,
   EmptyState,
+  ErrorState,
   LoadingState,
   MipoText,
   Screen,
@@ -105,7 +106,9 @@ export default function RewardsStoreScreen() {
 
       {activeTab === "store" ? (
         rewardsQuery.isLoading ? (
-          <LoadingState />
+          <LoadingState label="Contando as moedas..." />
+        ) : rewardsQuery.isError && !rewardsQuery.data ? (
+          <ErrorState onRetry={() => rewardsQuery.refetch()} />
         ) : (
           <FlatList
             {...listProps}

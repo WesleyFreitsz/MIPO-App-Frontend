@@ -1,6 +1,6 @@
 import React from "react";
 import { FlatList, Pressable, RefreshControl, ScrollView, View } from "react-native";
-import { Avatar, Chip, EmptyState, LoadingState, MipoText } from "../../components/ui";
+import { Avatar, Chip, EmptyState, ErrorState, LoadingState, MipoText } from "../../components/ui";
 import { StaggerIn } from "../../motion/StaggerIn";
 import { useTheme } from "../../theme/ThemeProvider";
 import { ChatDisplay, ChatFilter, SocialChat, chatDisplay, formatChatTime } from "./socialFormat";
@@ -14,6 +14,7 @@ const filters: { value: ChatFilter; label: string }[] = [
 export interface ConversasTabProps {
   chats: SocialChat[];
   loading: boolean;
+  failed: boolean;
   filter: ChatFilter;
   userId: string | undefined;
   bottomReserve: number;
@@ -62,7 +63,7 @@ function ChatRow({ chat, display, onPress }: { chat: SocialChat; display: ChatDi
   );
 }
 
-export function ConversasTab({ chats, loading, filter, userId, bottomReserve, onFilterChange, onRefresh, onOpenChat }: ConversasTabProps) {
+export function ConversasTab({ chats, loading, failed, filter, userId, bottomReserve, onFilterChange, onRefresh, onOpenChat }: ConversasTabProps) {
   const { colors } = useTheme();
   return (
     <View style={{ flex: 1 }}>
@@ -83,7 +84,9 @@ export function ConversasTab({ chats, loading, filter, userId, bottomReserve, on
         ))}
       </ScrollView>
       {loading ? (
-        <LoadingState skeletons={3} />
+        <LoadingState label="Abrindo as conversas..." skeletons={3} />
+      ) : failed && chats.length === 0 ? (
+        <ErrorState onRetry={onRefresh} />
       ) : (
         <FlatList
           data={chats}
