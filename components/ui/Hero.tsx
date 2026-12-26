@@ -4,6 +4,11 @@ import { useTheme } from "../../theme/ThemeProvider";
 import { AccentName, radius, stroke } from "../../theme/tokens";
 import { CONTENT_MAX_WIDTH, SCREEN_PADDING } from "./Screen";
 
+export function useHeroBleed(): number {
+  const { width } = useWindowDimensions();
+  return Math.max(0, (width - CONTENT_MAX_WIDTH) / 2);
+}
+
 export interface HeroProps {
   children: React.ReactNode;
   tone?: "hero" | AccentName;
@@ -14,9 +19,8 @@ export interface HeroProps {
 
 export function Hero({ children, tone = "hero", color, paddingTop = 0, style }: HeroProps) {
   const { colors } = useTheme();
-  const { width } = useWindowDimensions();
+  const bleed = useHeroBleed();
   const background = color ?? colors[tone];
-  const bleed = Math.max(0, (width - CONTENT_MAX_WIDTH) / 2);
   return (
     <View
       style={[

@@ -1,12 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { RefreshControl, ScrollView, View } from "react-native";
+import { RefreshControl, ScrollView, View, useWindowDimensions } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
 import type { NavigationProp, ParamListBase } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../services/api";
 import { useAuth } from "../context/AuthContext";
+import { GameTable, TablePerson, wallColors, wallTextColor } from "../components/scene/GameTable";
+import { moodAt } from "../components/scene/tableArt";
 import {
+  Button,
   Celebration,
   Character,
   EmptyState,
@@ -15,8 +18,10 @@ import {
   Hero,
   LoadingState,
   MipoText,
+  SCREEN_PADDING,
   Screen,
   SectionHeader,
+  useHeroBleed,
 } from "../components/ui";
 import { StaggerIn } from "../motion/StaggerIn";
 import { durations } from "../motion/tokens";
@@ -29,6 +34,8 @@ import { eventoParticipation, upcomingApprovedEventos } from "./evento/eventoSta
 import { categoriesText } from "./jogo/jogoFormat";
 import { useEventoActions } from "./evento/useEventoActions";
 import { MonthlyPeriod } from "./jogo/monthlyGameTypes";
+import { StorePresence, displayName } from "./loja/storeTypes";
+import { useStorePresence } from "./loja/useStorePresence";
 import { HomeHighlightsCarousel } from "./components/HomeHighlightsCarousel";
 
 interface FeaturedGame {
@@ -45,11 +52,28 @@ function firstName(name: string | undefined): string {
   return name?.trim().split(/\s+/)[0] ?? "";
 }
 
+const greetings = { morning: "Bom dia", afternoon: "Boa tarde", night: "Boa noite" } as const;
+
+function peopleAtTable(presence: StorePresence | undefined, me: { id: string; name: string } | null): TablePerson[] {
+  const others = (presence?.users ?? []).filter((person) => person.id !== me?.id).map((person) => ({ id: person.id, name: displayName(person) }));
+  return me && presence?.me.checkedIn ? [{ id: me.id, name: "Você" }, ...others] : others;
+}
+
+function presenceText(count: number): string {
+  if (count === 0) return "A mesa está livre agora.";
+  return count === 1 ? "1 pessoa na Mipo agora." : `${count} pessoas na Mipo agora.`;
+}
+
 export default function HomeScreen() {
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const { user } = useAuth();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const bleed = useHeroBleed();
+  const { data: presence } = useStorePresence();
+  const mood = moodAt(new Date().getHours());
+  const heroText = wallTextColor(scheme, mood);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [celebratedTitle, setCelebratedTitle] = useState<string | null>(null);
@@ -128,15 +152,15 @@ export default function HomeScreen() {
         safeTop={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshAll} tintColor={colors.pink} />}
       >
-        <Hero paddingTop={insets.top + 8}>
+        <Hero color={wallColors[scheme][mood]} paddingTop={insets.top + 8} style={{ paddingBottom: 0 }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <MipoText
               style={{
                 fontFamily: fontFamily.display,
-                fontSize: 32,
-                lineHeight: 38,
+                fontSize: 34,
+                lineHeight: 40,
                 letterSpacing: -1,
-                color: colors.red,
+                color: heroText === colors.text && scheme === "light" ? colors.red : colors.tabText,
                 textShadowColor: colors.line,
                 textShadowOffset: { width: 2, height: 2 },
                 textShadowRadius: 0.1,
@@ -160,15 +184,37 @@ export default function HomeScreen() {
                 backgroundColor: colors.tab,
               }}
             >
-              <Character name="moeda2" size={24} motion="none" />
-              <MipoText variant="cardTitle" style={{ color: colors.tabText, fontSize: 14 }}>
+              <Character name="moeda2" size={26} motion="none" />
+              <MipoText variant="cardTitle" style={{ color: colors.tabText }}>
                 {String(user?.coins ?? 0)}
               </MipoText>
             </View>
           </View>
-          <MipoText variant="screenTitle" style={{ marginTop: 8 }}>
-            {`Bora jogar hoje, ${firstName(user?.name)}?`}
+          <MipoText variant="screenTitle" accessibilityRole="header" style={{ marginTop: 6, color: heroText }}>
+            {`${greetings[mood]}, ${firstName(user?.name)}. Bora jogar?`}
           </MipoText>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 8, marginBottom: 10, minHeight: 40 }}>
+            <MipoText variant="bodyBold" accessibilityLiveRegion="polite" style={{ flex: 1, color: heroText }}>
+              {presence ? presenceText(presence.count) : ""}
+            </MipoText>
+            {presence ? (
+              <Button
+                label={presence.count === 0 ? "Chamar gente" : "Ver quem está"}
+                variant="ghost"
+                size="sm"
+                onPress={() => (presence.count === 0 ? navigation.navigate("PlayCalls") : navigation.navigate("Na loja"))}
+                style={{ marginRight: 4 }}
+              />
+            ) : null}
+          </View>
+          <GameTable
+            mood={mood}
+            people={peopleAtTable(presence, user)}
+            meId={user?.id}
+            scale={width >= 700 ? 1.35 : 1}
+            bleed={bleed}
+            style={{ marginHorizontal: -SCREEN_PADDING, borderBottomLeftRadius: bleed ? 0 : radius.sheet - stroke.thick, borderBottomRightRadius: bleed ? 0 : radius.sheet - stroke.thick }}
+          />
         </Hero>
 
         <HomeHighlightsCarousel nextEvento={nextEventos[0]} monthlyGames={monthlyGames} />
@@ -186,7 +232,6 @@ export default function HomeScreen() {
             ) : (
               <EmptyState character="dado3" title="Nenhum evento por enquanto" message="Fica de olho, sempre tem jogatina vindo." />
             )}
-
 
             <StaggerIn index={1}>
               <SectionHeader
@@ -224,6 +269,7 @@ export default function HomeScreen() {
                 action={{ label: "Ver todos", accessibilityLabel: "Ver todos os eventos", onPress: () => navigation.navigate("EventsList") }}
               />
               <View style={{ gap: 12 }}>
+                {outrosEventos.length === 0 ? <MipoText variant="caption">Nenhum outro evento marcado por enquanto.</MipoText> : null}
                 {outrosEventos.map((evento) => (
                   <EventoCard key={evento.id} evento={evento} variant="lista" onPress={() => setSelectedId(evento.id)} />
                 ))}

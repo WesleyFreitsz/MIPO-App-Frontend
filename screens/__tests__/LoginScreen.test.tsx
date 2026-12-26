@@ -66,7 +66,7 @@ test("cadastro com e-mails diferentes avisa e não cria conta", async () => {
   await type("seu@email.com", "ana@exemplo.com");
   await type("Repita seu e-mail", "outra@exemplo.com");
   await fireEvent.press(screen.getByRole("button", { name: "Criar conta" }));
-  expect(MipoAlert.showAlert).toHaveBeenCalledWith("Erro", "Os e-mails digitados não são iguais.");
+  expect(MipoAlert.showAlert).toHaveBeenCalledWith("Confira o e-mail", "Os dois e-mails digitados não são iguais.");
   expect(mockSignUp).not.toHaveBeenCalled();
 });
 
