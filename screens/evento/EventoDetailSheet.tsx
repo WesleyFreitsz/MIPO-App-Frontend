@@ -1,6 +1,6 @@
 import React from "react";
 import { Image, ScrollView, View } from "react-native";
-import { Calendar, Camera, MapPin, MessageCircle, Users } from "lucide-react-native";
+import { Calendar, MapPin, MapPinCheck, MessageCircle, Users } from "lucide-react-native";
 import { Avatar, BottomSheet, Button, Card, Character, Chip, IconBox, MipoText, formatDateLong } from "../../components/ui";
 import { useTheme } from "../../theme/ThemeProvider";
 import { radius, stroke } from "../../theme/tokens";
@@ -118,7 +118,7 @@ export function EventoDetailSheet({
         ) : (
           <Button label="Vou nessa!" variant="red" block loading={toggling} onPress={onToggleParticipation} />
         )}
-        {canCheckIn ? <Button label="Fazer check-in" icon={Camera} block loading={checkingIn} onPress={onCheckIn} /> : null}
+        {canCheckIn ? <Button label="Fazer check-in" icon={MapPinCheck} block loading={checkingIn} onPress={onCheckIn} /> : null}
       </View>
     </BottomSheet>
   );
