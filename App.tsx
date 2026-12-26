@@ -17,7 +17,9 @@ import { ThemeProvider, useMipoFonts, useTheme } from "./theme";
 import { AlertHost, LoadingState } from "./components/ui";
 import { MipoTabBar } from "./navigation/MipoTabBar";
 import { useTabBadges } from "./navigation/useTabBadges";
-import { OfflineBanner } from "./components/OfflineBanner";
+import { ConnectionBanner } from "./components/ConnectionBanner";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { SessionUnavailable } from "./components/SessionUnavailable";
 import { navigationRef } from "./navigation/navigationRef";
 import { linking } from "./navigation/linking";
 import { SocketProvider } from "./context/SocketContext";
@@ -36,7 +38,8 @@ import AdminMenuScreen from "./screens/AdminMenuScreen";
 import AdminStoreScreen from "./screens/AdminStoreScreen";
 import AdminVisitsStatsScreen from "./screens/AdminVisitsStatsScreen";
 import { usePushNotificationsSetup } from "./services/usePushNotifications";
-import { persistMaxAge, queryClient, queryPersister } from "./services/queryClient";
+import { persistOptions, queryClient } from "./services/queryClient";
+import { IS_DEMO } from "./services/environment";
 
 // Contexto
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -115,12 +118,8 @@ function SignedInEffects() {
 }
 
 function Routes() {
-  const { signed, loading } = useAuth();
+  const { signed, loading, profileUnavailable } = useAuth();
   const { colors } = useTheme();
-
-  useEffect(() => {
-    if (!loading && !signed) queryClient.clear();
-  }, [signed, loading]);
 
   if (loading) {
     return (
@@ -129,6 +128,8 @@ function Routes() {
       </View>
     );
   }
+
+  if (!signed && profileUnavailable) return <SessionUnavailable />;
 
   if (!signed) {
     return (
@@ -209,12 +210,14 @@ function ThemedApp() {
   if (!fontsReady) return null;
 
   return (
-    <NavigationContainer ref={navigationRef} linking={linking} theme={navigationTheme}>
-      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-      <Routes />
-      <OfflineBanner />
-      <AlertHost />
-    </NavigationContainer>
+    <ErrorBoundary>
+      <NavigationContainer ref={navigationRef} linking={IS_DEMO ? undefined : linking} theme={navigationTheme}>
+        <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+        <Routes />
+        <ConnectionBanner />
+        <AlertHost />
+      </NavigationContainer>
+    </ErrorBoundary>
   );
 }
 
@@ -222,7 +225,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <PersistQueryClientProvider client={queryClient} persistOptions={{ persister: queryPersister, maxAge: persistMaxAge, buster: "v2" }}>
+        <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
           <AuthProvider>
             <SocketProvider>
               <ThemedApp />

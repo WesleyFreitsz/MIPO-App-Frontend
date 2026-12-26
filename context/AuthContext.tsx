@@ -1,10 +1,6 @@
-import React, {
-  createContext,
-  useState,
-  useEffect,
-  useContext,
-  useCallback,
-} from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   api,
   clearTokens,
@@ -15,11 +11,10 @@ import {
   setTokenListener,
   setUnauthorizedHandler,
 } from "../services/api";
-import { io, Socket } from "socket.io-client";
-import { useQueryClient } from "@tanstack/react-query";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { queryPersister } from "../services/queryClient";
 
 const CACHED_USER_KEY = "mipo.cachedUser";
+const SIGN_OUT_GRACE_MS = 3_000;
 
 type Achievement = {
   id: string;
@@ -44,6 +39,8 @@ type User = {
   achievements?: Achievement[];
 };
 
+export type SignInData = { login: string; password: string };
+
 export type SignUpData = {
   name: string;
   login: string;
@@ -57,153 +54,136 @@ type AuthContextData = {
   token: string | null;
   signed: boolean;
   loading: boolean;
-  signIn: (loginData: any) => Promise<void>;
-  signUp: (registerData: SignUpData) => Promise<void>;
+  profileUnavailable: boolean;
+  signIn: (data: SignInData) => Promise<void>;
+  signUp: (data: SignUpData) => Promise<void>;
   signOut: () => Promise<void>;
   refreshUser: () => Promise<void>;
+  retrySession: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextData>({} as AuthContextData);
+
+async function readCachedUser(): Promise<User | null> {
+  try {
+    const cached = await AsyncStorage.getItem(CACHED_USER_KEY);
+    return cached ? (JSON.parse(cached) as User) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function forgetPushAndLogout() {
+  const fallbackRefreshToken = getRefreshToken();
+  await api.patch("/users/notification-token", { token: null }).catch(() => undefined);
+  const refreshToken = getRefreshToken() ?? fallbackRefreshToken;
+  if (refreshToken) await api.post("/auth/logout", { refreshToken }).catch(() => undefined);
+}
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [socket, setSocket] = useState<Socket | null>(null);
+  const [profileUnavailable, setProfileUnavailable] = useState(false);
   const queryClient = useQueryClient();
 
-  async function refreshUser() {
-    try {
-      const response = await api.get<User>("/users/profile");
-      setUser(response.data);
-      AsyncStorage.setItem(CACHED_USER_KEY, JSON.stringify(response.data)).catch(() => undefined);
-    } catch (error) {
-      console.error("Erro ao atualizar dados do usuário", error);
-    }
-  }
+  const loadProfile = useCallback(async () => {
+    const { data } = await api.get<User>("/users/profile");
+    if (!getAccessToken()) return;
+    setUser(data);
+    setProfileUnavailable(false);
+    AsyncStorage.setItem(CACHED_USER_KEY, JSON.stringify(data)).catch(() => undefined);
+  }, []);
 
-  // Inicializa o WebSocket global de notificações quando há um usuário logado
-  useEffect(() => {
-    if (user?.id && token) {
-      // Pega a baseURL e remove o "/api" do final para conectar no Gateway raiz do NestJS
-      const socketUrl = api.defaults.baseURL
-        ? api.defaults.baseURL.replace("/api", "")
-        : "http://localhost:3000";
-
-      // auth como função: cada reconexão usa o access token atual, sem recriar o socket a cada refresh.
-      const socketInstance = io(socketUrl, {
-        transports: ["websocket"],
-        auth: (cb) => cb({ token: getAccessToken() }),
-      });
-
-      socketInstance.on("connect", () => {
-        socketInstance.emit("auth");
-      });
-
-      // Escuta notificações em tempo real
-      socketInstance.on("notification:new", () => {
-        queryClient.invalidateQueries({ queryKey: ["notifications"] });
-        queryClient.invalidateQueries({ queryKey: ["friendRequests"] });
-      });
-
-      socketInstance.on("store:presence-changed", () => {
-        queryClient.invalidateQueries({ queryKey: ["store", "present"] });
-      });
-
-      socketInstance.on("tab:closed", () => {
-        queryClient.invalidateQueries({ queryKey: ["reviews", "pending"] });
-      });
-
-      socketInstance.on("play-calls:changed", () => {
-        queryClient.invalidateQueries({ queryKey: ["playCalls"] });
-      });
-
-      setSocket(socketInstance);
-
-      return () => {
-        socketInstance.disconnect();
-      };
-    } else if (!user && socket) {
-      socket.disconnect();
-      setSocket(null);
-    }
-  }, [user?.id]);
+  // Atualização de fundo: quem já está dentro continua com o último perfil conhecido.
+  const refreshUser = useCallback(() => loadProfile().catch(() => undefined), [loadProfile]);
 
   const clearSession = useCallback(async () => {
-    await clearTokens();
-    await AsyncStorage.removeItem(CACHED_USER_KEY).catch(() => undefined);
     setUser(null);
-  }, []);
+    setProfileUnavailable(false);
+    queryClient.clear();
+    await Promise.allSettled([clearTokens(), AsyncStorage.removeItem(CACHED_USER_KEY), queryPersister.removeClient()]);
+  }, [queryClient]);
+
+  const restoreSession = useCallback(async () => {
+    setLoading(true);
+    try {
+      const storedTokens = await loadTokens();
+      if (!storedTokens) return;
+      setToken(storedTokens.accessToken);
+      const cachedUser = await readCachedUser();
+      if (cachedUser) {
+        setUser(cachedUser);
+        void refreshUser();
+      } else {
+        await loadProfile();
+      }
+    } catch {
+      setProfileUnavailable(getAccessToken() !== null);
+    } finally {
+      setLoading(false);
+    }
+  }, [loadProfile, refreshUser]);
 
   useEffect(() => {
     setTokenListener(setToken);
-    return () => setTokenListener(null);
-  }, []);
-
-  useEffect(() => {
-    setUnauthorizedHandler(() => {
-      clearSession();
-    });
-    return () => setUnauthorizedHandler(null);
+    setUnauthorizedHandler(() => void clearSession());
+    return () => {
+      setTokenListener(null);
+      setUnauthorizedHandler(null);
+    };
   }, [clearSession]);
 
   useEffect(() => {
-    async function loadStorageData() {
-      const storedTokens = await loadTokens();
-      if (storedTokens) {
-        setToken(storedTokens.accessToken);
-        const cachedUser = await AsyncStorage.getItem(CACHED_USER_KEY).catch(() => null);
-        if (cachedUser) {
-          setUser(JSON.parse(cachedUser) as User);
-          refreshUser();
-        } else {
-          await refreshUser();
-        }
+    void restoreSession();
+  }, [restoreSession]);
+
+  const signIn = useCallback(
+    async ({ login, password }: SignInData) => {
+      const { data } = await api.post("/auth/login", { login, password });
+      await saveAuthResponse(data);
+      try {
+        await loadProfile();
+      } catch (error) {
+        await clearSession();
+        throw error;
       }
-      setLoading(false);
-    }
-    loadStorageData();
-  }, []);
-
-  async function signIn({ login, password }: any) {
-    const response = await api.post("/auth/login", { login, password });
-    await saveAuthResponse(response.data);
-    await refreshUser();
-  }
-
-  async function signUp(data: SignUpData) {
-    const response = await api.post("/auth/register", { ...data, acceptTerms: true });
-    await saveAuthResponse(response.data);
-    await refreshUser();
-  }
-
-  async function signOut() {
-    try {
-      await api.patch("/users/notification-token", { token: null });
-    } catch (error) {
-      console.warn("Não foi possível remover o token de push", error);
-    }
-    const refreshToken = getRefreshToken();
-    if (refreshToken) await api.post("/auth/logout", { refreshToken }).catch(() => undefined);
-    await clearSession();
-  }
-
-  return (
-    <AuthContext.Provider
-      value={{
-        signed: !!user,
-        user,
-        token,
-        loading,
-        signIn,
-        signUp,
-        signOut,
-        refreshUser,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+    },
+    [loadProfile, clearSession],
   );
+
+  const signUp = useCallback(
+    async (registerData: SignUpData) => {
+      const { data } = await api.post("/auth/register", { ...registerData, acceptTerms: true });
+      await saveAuthResponse(data);
+      // A conta já existe: repetir o cadastro daria erro, então só o carregamento do perfil é tentado de novo.
+      await loadProfile().catch(() => setProfileUnavailable(getAccessToken() !== null));
+    },
+    [loadProfile],
+  );
+
+  const signOut = useCallback(async () => {
+    await Promise.race([forgetPushAndLogout(), new Promise((resolve) => setTimeout(resolve, SIGN_OUT_GRACE_MS))]);
+    await clearSession();
+  }, [clearSession]);
+
+  const value = useMemo(
+    () => ({
+      signed: !!user,
+      user,
+      token,
+      loading,
+      profileUnavailable,
+      signIn,
+      signUp,
+      signOut,
+      refreshUser,
+      retrySession: restoreSession,
+    }),
+    [user, token, loading, profileUnavailable, signIn, signUp, signOut, refreshUser, restoreSession],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export function useAuth() {
