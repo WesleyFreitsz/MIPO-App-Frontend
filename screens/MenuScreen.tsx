@@ -1,10 +1,10 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { FlatList, Image, RefreshControl, View } from "react-native";
 import type { NavigationProp, ParamListBase, RouteProp } from "@react-navigation/native";
 import { Dice5, Plus, ShoppingBag, Star } from "lucide-react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AxiosError } from "axios";
 import { api } from "../services/api";
+import { errorMessage, hasNoResponse } from "../services/errors";
 import {
   Button,
   Card,
@@ -23,6 +23,7 @@ import {
 import { haptic } from "../motion/haptics";
 import { CartSheet } from "./loja/CartSheet";
 import { OpenTabSheet } from "./loja/OpenTabSheet";
+import { createOrderKeeper } from "./loja/orderKey";
 import {
   CartLine,
   formatBRL,
@@ -51,8 +52,6 @@ interface MenuScreenProps {
 
 const TAB_ORDER: MenuTab[] = ["FOOD", "DRINK", "DESSERT", "OTHER", "GAME"];
 
-type ApiError = AxiosError<{ message?: string }>;
-
 export default function MenuScreen({ navigation, route }: MenuScreenProps) {
   const queryClient = useQueryClient();
   const bottomReserve = useBottomReserve(false);
@@ -62,6 +61,7 @@ export default function MenuScreen({ navigation, route }: MenuScreenProps) {
   const [openTabVisible, setOpenTabVisible] = useState(false);
   const [tableLabel, setTableLabel] = useState("");
   const [note, setNote] = useState("");
+  const orderKeeper = useRef(createOrderKeeper()).current;
 
   const menuQuery = useQuery<MenuItem[]>({
     queryKey: MENU_QUERY_KEY,
@@ -84,8 +84,8 @@ export default function MenuScreen({ navigation, route }: MenuScreenProps) {
     return TAB_ORDER.filter((tab) => tab === "GAME" || categories.has(tab));
   }, [menuQuery.data]);
 
-  const showError = (title: string, error: ApiError) => {
-    const message = error.response?.data?.message ?? "Tente novamente.";
+  const showError = (title: string, error: unknown) => {
+    const message = errorMessage(error);
     if (message.includes("check-in")) {
       showAlert("Faça check-in primeiro", "Os pedidos são para quem está na Mipo. Leia o QR code da loja para entrar.", [
         { text: "Agora não", style: "cancel" },
@@ -98,17 +98,21 @@ export default function MenuScreen({ navigation, route }: MenuScreenProps) {
 
   const orderMutation = useMutation({
     mutationFn: () =>
-      api.post("/orders", {
-        items: cart.map((line) => ({
-          kind: line.kind,
-          menuItemId: line.kind === "MENU" ? line.refId : undefined,
-          gameId: line.kind === "GAME" ? line.refId : undefined,
-          quantity: line.quantity,
-        })),
-        tableLabel: tableLabel.trim() || undefined,
-        note: note.trim() || undefined,
-      }),
+      api.post(
+        "/orders",
+        orderKeeper.withKey({
+          items: cart.map((line) => ({
+            kind: line.kind,
+            menuItemId: line.kind === "MENU" ? line.refId : undefined,
+            gameId: line.kind === "GAME" ? line.refId : undefined,
+            quantity: line.quantity,
+          })),
+          tableLabel: tableLabel.trim() || undefined,
+          note: note.trim() || undefined,
+        }),
+      ),
     onSuccess: () => {
+      orderKeeper.confirm();
       haptic.success();
       setCart([]);
       setNote("");
@@ -119,7 +123,19 @@ export default function MenuScreen({ navigation, route }: MenuScreenProps) {
         { text: "Ver meus pedidos", onPress: () => navigation.navigate("Store") },
       ]);
     },
-    onError: (error: ApiError) => showError("Não foi possível enviar", error),
+    onError: (error) => {
+      queryClient.invalidateQueries({ queryKey: MY_TAB_QUERY_KEY });
+      if (!hasNoResponse(error)) return showError("O pedido não foi enviado", error);
+      showAlert(
+        "Não sabemos se o pedido chegou",
+        "A resposta da Mipo não voltou. Confira a sua comanda antes de mandar de novo.",
+        [
+          { text: "Ficar aqui", style: "cancel" },
+          { text: "Ver comanda", onPress: () => navigation.navigate("Store") },
+        ],
+        "error",
+      );
+    },
   });
 
   const openTabMutation = useMutation({
@@ -129,7 +145,7 @@ export default function MenuScreen({ navigation, route }: MenuScreenProps) {
       queryClient.invalidateQueries({ queryKey: MY_TAB_QUERY_KEY });
       orderMutation.mutate();
     },
-    onError: (error: ApiError) => showError("Não foi possível abrir a comanda", error),
+    onError: (error) => showError("A comanda não foi aberta", error),
   });
 
   const addToCart = (kind: OrderItemKind, refId: string, name: string, unitPrice: number) => {
