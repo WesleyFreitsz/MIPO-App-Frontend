@@ -1,16 +1,14 @@
 import React, { useState } from "react";
 import { View, ScrollView, Image, Pressable } from "react-native";
-import { Search, X, Pencil, Camera, Trash2, ChevronUp, ChevronDown } from "lucide-react-native";
+import { X, Pencil, Camera, Trash2, ChevronUp, ChevronDown } from "lucide-react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import ColorPicker from "react-native-wheel-color-picker";
 import { api } from "../services/api";
 import {
-  Avatar,
   Button,
   Card,
   Character,
-  Checkbox,
   Chip,
   ChipTone,
   FieldLabel,
@@ -25,10 +23,11 @@ import {
 } from "../components/ui";
 import { useTheme } from "../theme/ThemeProvider";
 import { AccentName, stroke } from "../theme/tokens";
-import { uploadMedia, UploadError } from "../services/uploads";
+import { errorMessage } from "../services/errors";
+import { uploadMedia } from "../services/uploads";
+import { AwardAchievementTab } from "./admin/AwardAchievementTab";
 
 type Tab = "conquistas" | "raridades" | "atribuir";
-type AwardAction = "conceder" | "retirar";
 type ConditionType = "evento.checkin" | "user.amigos" | "loja.visitas";
 
 const DEFAULT_RARITY_COLOR = "#E11D48";
@@ -62,14 +61,6 @@ interface ConquistaForm {
 interface RaridadeForm {
   name: string;
   color: string;
-}
-
-interface AwardUser {
-  id: string;
-  name?: string;
-  nickname?: string;
-  avatarUrl?: string | null;
-  achievements?: { achievement?: { id: string } }[];
 }
 
 const EMPTY_FORM: ConquistaForm = {
@@ -113,11 +104,6 @@ const CONDITION_OPTIONS: { value: ConditionType; label: string }[] = [
   { value: "loja.visitas", label: "Visitas à loja" },
 ];
 
-const AWARD_OPTIONS: { value: AwardAction; label: string }[] = [
-  { value: "conceder", label: "Conceder" },
-  { value: "retirar", label: "Retirar" },
-];
-
 export default function AdminAchievementsScreen() {
   const queryClient = useQueryClient();
   const { colors } = useTheme();
@@ -132,14 +118,6 @@ export default function AdminAchievementsScreen() {
   const [editingRarityId, setEditingRarityId] = useState<string | null>(null);
   const [rarityForm, setRarityForm] = useState<RaridadeForm>({ name: "", color: DEFAULT_RARITY_COLOR });
 
-  // Estados Atribuição
-  const [userSearch, setUserSearch] = useState("");
-  const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
-  const [selectedAchForAward, setSelectedAchForAward] = useState<string | null>(
-    null,
-  );
-  const [awardAction, setAwardAction] = useState<AwardAction>("conceder");
-
   // Queries
   const { data: achievements = [] } = useQuery<Conquista[]>({
     queryKey: ["achievements"],
@@ -151,17 +129,14 @@ export default function AdminAchievementsScreen() {
     queryFn: async () => (await api.get("/achievements/rarities")).data,
   });
 
-  const { data: usersData } = useQuery<{ data?: AwardUser[] }>({
-    queryKey: ["admin-users-list"],
-    queryFn: async () => (await api.get("/users/admin/list")).data,
-  });
-
   // Mutations
   const uploadMutation = useMutation({
+    meta: { handlesError: true },
     mutationFn: (uri: string) => uploadMedia({ uri }, "/uploads/avatar"),
   });
 
   const saveAchMutation = useMutation({
+    meta: { errorMessage: "A conquista não foi salva." },
     mutationFn: (data: ConquistaForm) => {
       const condition = data.conditionValue
         ? `${data.conditionType}.${data.conditionValue}`
@@ -191,6 +166,7 @@ export default function AdminAchievementsScreen() {
   });
 
   const saveRarityMutation = useMutation({
+    meta: { errorMessage: "A raridade não foi salva." },
     mutationFn: (data: RaridadeForm) =>
       editingRarityId
         ? api.patch(`/achievements/rarities/${editingRarityId}`, data)
@@ -206,6 +182,7 @@ export default function AdminAchievementsScreen() {
   });
 
   const reorderRaritiesMutation = useMutation({
+    meta: { errorMessage: "A ordem das raridades não mudou." },
     mutationFn: (rarityIds: string[]) =>
       api.patch("/achievements/rarities/order", { rarityIds }),
     onSuccess: () => {
@@ -213,36 +190,17 @@ export default function AdminAchievementsScreen() {
     },
   });
 
-  const processAwardMutation = useMutation({
-    mutationFn: async () => {
-      if (!selectedAchForAward) throw new Error("Selecione uma conquista");
-
-      if (awardAction === "conceder") {
-        await api.post("/achievements/award", {
-          userIds: selectedUsers,
-          achievementId: selectedAchForAward,
-        });
-      } else {
-        // Retirar conquista de todos os selecionados
-        await Promise.all(
-          selectedUsers.map((userId) =>
-            api.delete(`/achievements/${selectedAchForAward}/user/${userId}`),
-          ),
-        );
-      }
-    },
-    onSuccess: () => {
-      showAlert(
-        "Sucesso",
-        awardAction === "conceder"
-          ? "Conquistas atribuídas com sucesso!"
-          : "Conquistas removidas com sucesso!",
-      );
-      setSelectedUsers([]);
-      // Recarrega lista de usuários para atualizar a listagem local
-      queryClient.invalidateQueries({ queryKey: ["admin-users-list"] });
-    },
+  const deleteMutation = useMutation({
+    meta: { errorMessage: "Nada foi excluído." },
+    mutationFn: ({ path }: { path: string; queryKey: string }) => api.delete(path),
+    onSuccess: (_response, { queryKey }) => queryClient.invalidateQueries({ queryKey: [queryKey] }),
   });
+
+  const confirmDelete = (name: string, path: string, queryKey: string) =>
+    showAlert(`Excluir ${name}?`, "Quem já tem deixa de ter. Não dá para desfazer.", [
+      { text: "Cancelar", style: "cancel" },
+      { text: "Excluir", style: "destructive", onPress: () => deleteMutation.mutate({ path, queryKey }) },
+    ]);
 
   // Resets
   const resetAchForm = () => {
@@ -268,7 +226,7 @@ export default function AdminAchievementsScreen() {
         const url = await uploadMutation.mutateAsync(result.assets[0].uri);
         setForm({ ...form, icon: url });
       } catch (error) {
-        showAlert("Erro", error instanceof UploadError ? error.message : "Não foi possível enviar o ícone.");
+        showAlert("Erro", errorMessage(error, "O ícone não foi enviado."));
       }
     }
   };
@@ -285,52 +243,8 @@ export default function AdminAchievementsScreen() {
     reorderRaritiesMutation.mutate(newRarities.map((r) => r.id));
   };
 
-  const toggleUser = (userId: string) => {
-    setSelectedUsers((prev) =>
-      prev.includes(userId)
-        ? prev.filter((id) => id !== userId)
-        : [...prev, userId],
-    );
-  };
-
-  // Filtro inteligente de usuários
-  const filteredUsers =
-    usersData?.data?.filter((u) => {
-      // 1. Proteção contra nomes/nicks vazios (Evita que o .toLowerCase quebre a lista inteira)
-      const name = u.name || "";
-      const nick = u.nickname || "";
-      const search = userSearch.toLowerCase();
-
-      const matchesSearch =
-        name.toLowerCase().includes(search) ||
-        nick.toLowerCase().includes(search);
-
-      if (!matchesSearch) return false;
-
-      // 2. Filtro por Ação Inteligente
-      if (selectedAchForAward) {
-        // Verifica se a array de conquistas do usuário tem o ID da conquista selecionada
-        const hasAchievement = u.achievements?.some(
-          (ua) => ua.achievement?.id === selectedAchForAward,
-        );
-
-        if (awardAction === "retirar") {
-          // Se for RETIRAR, mostra APENAS quem TEM a conquista
-          return hasAchievement;
-        }
-
-        if (awardAction === "conceder") {
-          // Se for CONCEDER, mostra APENAS quem AINDA NÃO TEM a conquista
-          return !hasAchievement;
-        }
-      }
-
-      return true;
-    }) || [];
-
   const selectedRarityIndex = rarities.findIndex((r) => r.id === form.rarityId);
   const selectedRarity = selectedRarityIndex >= 0 ? rarities[selectedRarityIndex] : null;
-  const showAwardButton = activeTab === "atribuir" && selectedUsers.length > 0 && Boolean(selectedAchForAward);
 
   return (
     <Screen>
@@ -495,7 +409,7 @@ export default function AdminAchievementsScreen() {
                       size={36}
                       accessibilityLabel={`Editar ${item.title}`}
                       onPress={() => {
-                        const [type, val] = (item.condition || "").split(".");
+                        const [, type, val] = /^(.+)\.(\d+)$/.exec(item.condition ?? "") ?? [];
                         setEditingId(item.id);
                         setForm({
                           ...item,
@@ -510,13 +424,7 @@ export default function AdminAchievementsScreen() {
                       size={36}
                       tone="red"
                       accessibilityLabel={`Excluir ${item.title}`}
-                      onPress={() =>
-                        api.delete(`/achievements/${item.id}`).then(() =>
-                          queryClient.invalidateQueries({
-                            queryKey: ["achievements"],
-                          }),
-                        )
-                      }
+                      onPress={() => confirmDelete(item.title, `/achievements/${item.id}`, "achievements")}
                     />
                   </Card>
                 );
@@ -612,13 +520,7 @@ export default function AdminAchievementsScreen() {
                     size={32}
                     tone="red"
                     accessibilityLabel={`Excluir ${item.name}`}
-                    onPress={() =>
-                      api.delete(`/achievements/rarities/${item.id}`).then(() =>
-                        queryClient.invalidateQueries({
-                          queryKey: ["rarities"],
-                        }),
-                      )
-                    }
+                    onPress={() => confirmDelete(item.name, `/achievements/rarities/${item.id}`, "rarities")}
                   />
                 </Card>
               ))}
@@ -626,129 +528,9 @@ export default function AdminAchievementsScreen() {
           </View>
         )}
 
-        {activeTab === "atribuir" && (
-          <View>
-            <FieldLabel>1. Selecione a conquista</FieldLabel>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={{ marginHorizontal: -14 }}
-              contentContainerStyle={{ gap: 10, paddingHorizontal: 14, paddingVertical: 4, paddingBottom: 8 }}
-            >
-              {achievements.map((item) => (
-                <Card
-                  key={item.id}
-                  tone={selectedAchForAward === item.id ? "yellow" : "neutral"}
-                  accessibilityLabel={item.title}
-                  style={{ width: 96 }}
-                  contentStyle={{ alignItems: "center", gap: 6, height: 100, justifyContent: "center" }}
-                  onPress={() => {
-                    setSelectedAchForAward(item.id);
-                    setSelectedUsers([]); // Limpa usuários ao trocar de conquista
-                  }}
-                >
-                  <Image source={{ uri: item.icon }} style={{ width: 40, height: 40, borderRadius: 20 }} />
-                  <MipoText
-                    variant="micro"
-                    color={selectedAchForAward === item.id ? "onColor" : "text"}
-                    numberOfLines={1}
-                    style={{ textAlign: "center" }}
-                  >
-                    {item.title}
-                  </MipoText>
-                </Card>
-              ))}
-            </ScrollView>
-
-            {selectedAchForAward && (
-              <>
-                <FieldLabel>2. O que deseja fazer?</FieldLabel>
-                <SegmentedControl
-                  options={AWARD_OPTIONS}
-                  value={awardAction}
-                  onChange={(action) => {
-                    setAwardAction(action);
-                    setSelectedUsers([]);
-                  }}
-                />
-              </>
-            )}
-
-            {selectedAchForAward && (
-              <>
-                <FieldLabel>3. Selecione os usuários</FieldLabel>
-                {awardAction === "retirar" && (
-                  <MipoText variant="caption" color="redInk" style={{ marginBottom: 8 }}>
-                    Mostrando apenas usuários que já possuem esta conquista.
-                  </MipoText>
-                )}
-                <Input
-                  icon={Search}
-                  placeholder="Buscar por nome ou @nickname..."
-                  value={userSearch}
-                  onChangeText={setUserSearch}
-                  autoCapitalize="none"
-                />
-
-                {filteredUsers.length === 0 ? (
-                  <MipoText variant="caption" style={{ textAlign: "center", marginTop: 20 }}>
-                    Nenhum usuário encontrado.
-                  </MipoText>
-                ) : (
-                  <View style={{ gap: 8, marginTop: 12 }}>
-                    {filteredUsers.map((u) => (
-                      <Pressable
-                        key={u.id}
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: selectedUsers.includes(u.id) }}
-                        accessibilityLabel={u.name || u.nickname || "Usuário"}
-                        onPress={() => toggleUser(u.id)}
-                        style={{
-                          flexDirection: "row",
-                          alignItems: "center",
-                          gap: 10,
-                          padding: 10,
-                          borderRadius: 16,
-                          borderWidth: stroke.regular,
-                          borderColor: colors.line,
-                          backgroundColor: selectedUsers.includes(u.id) ? colors.surface2 : colors.surface,
-                        }}
-                      >
-                        <Checkbox
-                          checked={selectedUsers.includes(u.id)}
-                          onChange={() => toggleUser(u.id)}
-                          accessibilityLabel={`Selecionar ${u.name || u.nickname || "usuário"}`}
-                        />
-                        <Avatar id={u.id} name={u.name || u.nickname || "?"} uri={u.avatarUrl} />
-                        <View style={{ flex: 1 }}>
-                          <MipoText variant="cardTitle" numberOfLines={1}>
-                            {u.name}
-                          </MipoText>
-                          <MipoText variant="micro" numberOfLines={1}>
-                            @{u.nickname}
-                          </MipoText>
-                        </View>
-                      </Pressable>
-                    ))}
-                  </View>
-                )}
-              </>
-            )}
-          </View>
-        )}
+        {activeTab === "atribuir" && <AwardAchievementTab achievements={achievements} />}
       </ScrollView>
 
-      {showAwardButton && (
-        <View style={{ position: "absolute", left: 14, right: 14, bottom: bottomReserve }}>
-          <Button
-            label={`${awardAction === "conceder" ? "Atribuir a" : "Retirar de"} ${selectedUsers.length} selecionados`}
-            variant={awardAction === "retirar" ? "red" : "teal"}
-            block
-            loading={processAwardMutation.isPending}
-            onPress={() => processAwardMutation.mutate()}
-          />
-        </View>
-      )}
     </Screen>
   );
 }
