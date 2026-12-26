@@ -93,7 +93,8 @@ export function formatBRL(value: number) {
 
 export function minutesAgo(iso: string, now = Date.now()) {
   const minutes = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60_000));
-  return minutes < 1 ? "agora" : `há ${minutes} min`;
+  if (minutes < 1) return "agora";
+  return minutes < 60 ? `há ${minutes} min` : `há ${Math.floor(minutes / 60)} h`;
 }
 
 export const MY_TAB_QUERY_KEY = ["orders", "tab", "mine"] as const;

@@ -2,16 +2,18 @@ import React, { useEffect, useMemo, useState } from "react";
 import { FlatList, RefreshControl, useWindowDimensions, View } from "react-native";
 import { Check, ChefHat, HelpCircle, Trash2, Wifi, WifiOff } from "lucide-react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AxiosError } from "axios";
 import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
 import { useKeepAwake } from "expo-keep-awake";
 import { api } from "../services/api";
+import { errorMessage } from "../services/errors";
 import {
   BottomSheet,
   Button,
   Card,
   Chip,
   EmptyState,
+  ErrorState,
+  IconButton,
   Input,
   LoadingState,
   MipoText,
@@ -22,9 +24,9 @@ import {
   useBottomReserve,
 } from "../components/ui";
 import { haptic } from "../motion/haptics";
+import { Comanda } from "./loja/Comanda";
 import { useStaffSocket } from "./loja/useStaffSocket";
 import {
-  formatBRL,
   minutesAgo,
   Order,
   ORDER_STATUS_LABEL,
@@ -112,16 +114,16 @@ export default function StaffOrdersScreen() {
       queryClient.setQueryData<Order[]>(FEED_KEY, (old) => upsertOrder(old, order));
       queryClient.invalidateQueries({ queryKey: TODAY_KEY });
     },
-    onError: (error: AxiosError<{ message?: string }>) => {
+    onError: (error) => {
       queryClient.invalidateQueries({ queryKey: FEED_KEY });
-      showAlert("Não foi possível atualizar", error.response?.data?.message ?? "Tente novamente.");
+      showAlert("O pedido não mudou", errorMessage(error));
     },
   });
 
   const closeTabMutation = useMutation({
     mutationFn: (tabId: string) => api.patch(`/orders/tabs/${tabId}/close`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: TODAY_KEY }),
-    onError: () => showAlert("Erro", "Não foi possível fechar a comanda."),
+    onError: (error) => showAlert("A comanda continua aberta", errorMessage(error)),
   });
 
   const orders = feedQuery.data ?? [];
@@ -133,7 +135,7 @@ export default function StaffOrdersScreen() {
     [orders],
   );
   const visibleOrders = activeTab === "people" ? [] : orders.filter((o) => TAB_STATUSES[activeTab].includes(o.status));
-  const columns = width >= 900 ? 3 : width >= 600 ? 2 : 1;
+  const columns = width >= 1000 ? 3 : width >= 640 ? 2 : 1;
 
   const confirmCancel = () => {
     if (!cancelTarget || cancelReason.trim().length < 2) return showAlert("Atenção", "Informe o motivo.");
@@ -162,7 +164,7 @@ export default function StaffOrdersScreen() {
             <MipoText variant="caption">
               {[`Cartão ${item.tab?.cardNumber ?? "?"}`, item.tableLabel ? `Mesa ${item.tableLabel}` : null, minutesAgo(item.createdAt, now)]
                 .filter(Boolean)
-                .join(" · ")}
+                .join(", ")}
             </MipoText>
           </View>
           <Chip tone={ORDER_STATUS_TONE[item.status]} label={ORDER_STATUS_LABEL[item.status]} />
@@ -170,13 +172,13 @@ export default function StaffOrdersScreen() {
         {item.items.map((line) => (
           <MipoText key={line.id} variant="bodyBold">
             {`${line.quantity}x ${line.nameSnapshot}${line.kind === "GAME" ? " (jogo)" : ""}`}
-            {line.note ? <MipoText variant="caption">{`  — ${line.note}`}</MipoText> : null}
+            {line.note ? <MipoText variant="caption">{` (${line.note})`}</MipoText> : null}
           </MipoText>
         ))}
         {item.note ? <MipoText variant="caption">{`Obs.: ${item.note}`}</MipoText> : null}
         {item.canceledReason ? <MipoText variant="caption">{`Motivo: ${item.canceledReason}`}</MipoText> : null}
         {active ? (
-          <View style={{ flexDirection: "row", gap: 8, marginTop: 4 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4, marginRight: 4 }}>
             {item.status === "PENDING" ? (
               <Button
                 label={help ? "Atender" : "Preparar"}
@@ -197,18 +199,15 @@ export default function StaffOrdersScreen() {
               onPress={() => statusMutation.mutate({ id: item.id, status: "DONE" })}
               style={{ flex: 1 }}
             />
-            <Button
-              label="Excluir"
+            <IconButton
               icon={Trash2}
-              size="sm"
-              variant="red"
+              tone="red"
               accessibilityLabel={`Excluir pedido de ${item.tab?.customerName ?? "cliente"}`}
               disabled={pendingAction}
               onPress={() => {
                 setCancelReason("");
                 setCancelTarget(item);
               }}
-              style={{ flex: 1 }}
             />
           </View>
         ) : null}
@@ -217,49 +216,30 @@ export default function StaffOrdersScreen() {
   };
 
   const renderTab = ({ item }: { item: TabWithOrders }) => (
-    <Card contentStyle={{ gap: 8 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <MipoText variant="cardTitle" numberOfLines={1}>
-            {item.customerName}
-          </MipoText>
-          <MipoText variant="caption">{`Cartão ${item.cardNumber} · ${item.orders.length} pedido(s)`}</MipoText>
-        </View>
-        <Chip tone={item.status === "OPEN" ? "teal" : "neutral"} label={item.status === "OPEN" ? "Aberta" : "Fechada"} />
-      </View>
-      {item.orders.map((order) => (
-        <View key={order.id} style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
-          <MipoText variant="caption" style={{ flex: 1 }}>
-            {order.items.map((line) => `${line.quantity}x ${line.nameSnapshot}`).join(", ")}
-          </MipoText>
-          <MipoText variant="caption">{ORDER_STATUS_LABEL[order.status]}</MipoText>
-        </View>
-      ))}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 }}>
-        <MipoText variant="bodyBold" style={{ flex: 1 }}>
-          {`Total estimado: ${formatBRL(item.total)}`}
-        </MipoText>
+    <View style={{ flex: 1 / columns }}>
+      <Comanda tab={item} now={now}>
         {item.status === "OPEN" ? (
           <Button
             label="Fechar comanda"
-            size="sm"
             variant="red"
+            block
             loading={closeTabMutation.isPending && closeTabMutation.variables === item.id}
             onPress={() => confirmCloseTab(item)}
+            style={{ marginTop: 14 }}
           />
         ) : null}
-      </View>
-    </Card>
+      </Comanda>
+    </View>
   );
 
   const listStyle = {
     style: { marginHorizontal: -14 },
-    contentContainerStyle: { paddingHorizontal: 14, paddingTop: 14, paddingBottom: bottomReserve, gap: 12 },
+    contentContainerStyle: { paddingHorizontal: 14, paddingTop: 14, paddingBottom: bottomReserve, gap: 16 },
     showsVerticalScrollIndicator: false,
   };
 
   return (
-    <Screen>
+    <Screen wide>
       <ScreenHeader
         title="Pedidos"
         right={<Chip tone={connected ? "lime" : "red"} icon={connected ? Wifi : WifiOff} label={connected ? "Ao vivo" : "Reconectando"} />}
@@ -277,10 +257,15 @@ export default function StaffOrdersScreen() {
 
       {activeTab === "people" ? (
         todayQuery.isLoading ? (
-          <LoadingState />
+          <LoadingState label="Buscando as comandas..." />
+        ) : todayQuery.isError ? (
+          <ErrorState onRetry={() => todayQuery.refetch()} />
         ) : (
           <FlatList
             {...listStyle}
+            key={`tabs-${columns}`}
+            numColumns={columns}
+            columnWrapperStyle={columns > 1 ? { gap: 18, alignItems: "flex-start" } : undefined}
             data={todayQuery.data ?? []}
             keyExtractor={(item) => item.id}
             renderItem={renderTab}
@@ -289,13 +274,15 @@ export default function StaffOrdersScreen() {
           />
         )
       ) : feedQuery.isLoading ? (
-        <LoadingState />
+        <LoadingState label="Buscando os pedidos..." />
+      ) : feedQuery.isError && !feedQuery.data ? (
+        <ErrorState onRetry={() => feedQuery.refetch()} />
       ) : (
         <FlatList
           {...listStyle}
           key={`cols-${columns}`}
           numColumns={columns}
-          columnWrapperStyle={columns > 1 ? { gap: 12 } : undefined}
+          columnWrapperStyle={columns > 1 ? { gap: 16 } : undefined}
           data={visibleOrders}
           keyExtractor={(item) => item.id}
           renderItem={renderOrder}

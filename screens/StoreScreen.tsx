@@ -6,7 +6,9 @@ import { Dice5, HelpCircle, UtensilsCrossed, X } from "lucide-react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../services/api";
 import { errorMessage } from "../services/errors";
-import { Button, Card, Chip, IconButton, MipoText, Screen, ScreenHeader, SectionHeader, showAlert } from "../components/ui";
+import { Button, EmptyState, ErrorState, IconButton, LoadingState, MipoText, Screen, ScreenHeader, SectionHeader, showAlert } from "../components/ui";
+import { palettes } from "../theme/tokens";
+import { Comanda } from "./loja/Comanda";
 import { PresentNowCard } from "./loja/PresentNowCard";
 import { PlayCallsNowCard } from "./loja/PlayCallsNowCard";
 import { HelpCallSheet } from "./loja/HelpCallSheet";
@@ -14,7 +16,7 @@ import { OpenTabSheet } from "./loja/OpenTabSheet";
 import { createOrderKeeper } from "./loja/orderKey";
 import { haptic } from "../motion/haptics";
 import { STORE_PRESENCE_KEY, useStorePresence } from "./loja/useStorePresence";
-import { formatBRL, minutesAgo, MY_TAB_QUERY_KEY, Order, ORDER_STATUS_LABEL, ORDER_STATUS_TONE, TabWithOrders } from "./loja/lojaTypes";
+import { MY_TAB_QUERY_KEY, Order, TabWithOrders } from "./loja/lojaTypes";
 
 interface StoreScreenProps {
   navigation: Pick<NavigationProp<ParamListBase>, "navigate">;
@@ -116,42 +118,27 @@ export default function StoreScreen({ navigation, inTab = false }: StoreScreenPr
       <PlayCallsNowCard />
 
       <SectionHeader title="Minha comanda" />
-      {tab ? (
-        <Card contentStyle={{ gap: 10 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <View style={{ flex: 1 }}>
-              <MipoText variant="cardTitle">{tab.customerName}</MipoText>
-              <MipoText variant="caption">{`Cartão ${tab.cardNumber}`}</MipoText>
-            </View>
-            <Chip tone="dark" label={formatBRL(tab.total)} />
-          </View>
-          {tab.orders.length === 0 ? <MipoText variant="caption">Nenhum pedido ainda.</MipoText> : null}
-          {tab.orders.map((order) => (
-            <View key={order.id} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <View style={{ flex: 1 }}>
-                <MipoText variant="bodyBold" numberOfLines={2}>
-                  {order.items.map((line) => `${line.quantity}x ${line.nameSnapshot}`).join(", ")}
-                </MipoText>
-                <MipoText variant="caption">
-                  {order.canceledReason && order.status === "CANCELED" ? order.canceledReason : minutesAgo(order.createdAt)}
-                </MipoText>
-              </View>
-              <Chip tone={ORDER_STATUS_TONE[order.status]} label={ORDER_STATUS_LABEL[order.status]} />
-              {order.status === "PENDING" ? (
-                <IconButton icon={X} accessibilityLabel="Cancelar pedido" onPress={() => confirmCancel(order)} />
-              ) : null}
-            </View>
-          ))}
-          <MipoText variant="caption">O valor é estimado. A cobrança é feita no caixa ao fechar a comanda.</MipoText>
-        </Card>
-      ) : (
-        <Card>
-          <MipoText variant="caption">
-            {checkedIn
-              ? "Você ainda não abriu uma comanda. Escolha algo no cardápio e informe o número do seu cartão."
-              : "Leia o QR code da loja para fazer check-in e poder pedir."}
+      {tabQuery.isLoading ? (
+        <LoadingState label="Buscando sua comanda..." skeletons={1} />
+      ) : tabQuery.isError && !tab ? (
+        <ErrorState onRetry={() => tabQuery.refetch()} />
+      ) : tab ? (
+        <Comanda
+          tab={tab}
+          orderAction={(order) =>
+            order.status === "PENDING" ? <IconButton icon={X} size={36} accessibilityLabel="Cancelar pedido" onPress={() => confirmCancel(order)} /> : null
+          }
+        >
+          <MipoText variant="caption" style={{ color: palettes.light.muted, marginTop: 4 }}>
+            Você paga no caixa, ao fechar a comanda.
           </MipoText>
-        </Card>
+        </Comanda>
+      ) : (
+        <EmptyState
+          character="pocao2"
+          title="Comanda em branco"
+          message={checkedIn ? "Escolha algo no cardápio e informe o número do seu cartão." : "Leia o QR code da loja para fazer check-in e poder pedir."}
+        />
       )}
 
       <HelpCallSheet

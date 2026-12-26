@@ -32,6 +32,10 @@ const jogos = [
   { id: "g3", name: "Paciência", category: "Cartas", minPlayers: 1, maxPlayers: 1 },
 ];
 
+function answer(routes: Record<string, unknown>) {
+  mockedGet.mockImplementation(async (url: string) => ({ data: routes[url] ?? [] }));
+}
+
 beforeEach(() => {
   jest.clearAllMocks();
   mockRouteParams = {};
@@ -62,7 +66,7 @@ test("resolveVideoUrl completa caminhos relativos e mantém URLs absolutas", () 
 });
 
 describe("GamesListScreen", () => {
-  beforeEach(() => mockedGet.mockResolvedValue({ data: jogos }));
+  beforeEach(() => answer({ "/games": jogos }));
 
   test("mostra o acervo em tiles com nome e jogadores", async () => {
     await renderWithProviders(<GamesListScreen />);
@@ -117,23 +121,34 @@ describe("GameDetailScreen", () => {
     maxPlayers: 4,
     description: "Monte o mosaico mais bonito.",
     videoUrl: "/videos/azul.mp4",
+    ratingAverage: null,
+    ratingCount: 0,
   };
 
   test("mostra nome, categorias, jogadores e descrição", async () => {
     mockRouteParams = { gameId: "g1" };
-    mockedGet.mockResolvedValue({ data: azul });
+    answer({ "/games/g1": azul });
     await renderWithProviders(<GameDetailScreen />);
     await waitFor(() => screen.getByText("Monte o mosaico mais bonito."));
     expect(mockedGet).toHaveBeenCalledWith("/games/g1");
     expect(screen.getAllByText("Azul").length).toBeGreaterThan(0);
-    expect(screen.getByText("Abstrato, Família")).toBeTruthy();
-    expect(screen.getByText("2–4")).toBeTruthy();
+    expect(screen.getAllByText("Abstrato, Família").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("2–4").length).toBeGreaterThan(0);
     expect(screen.getByText("Sobre o jogo")).toBeTruthy();
+  });
+
+  test("tocar na carta vira e lê os dados do jogo", async () => {
+    mockRouteParams = { gameId: "g1" };
+    answer({ "/games/g1": azul });
+    await renderWithProviders(<GameDetailScreen />);
+    await waitFor(() => screen.getByRole("button", { name: "Capa de Azul. Virar a carta" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Capa de Azul. Virar a carta" }));
+    expect(screen.getByRole("button", { name: /jogadores: 2–4.*categoria: Abstrato, Família/ })).toBeTruthy();
   });
 
   test("vídeo relativo usa a URL da API", async () => {
     mockRouteParams = { gameId: "g1" };
-    mockedGet.mockResolvedValue({ data: azul });
+    answer({ "/games/g1": azul });
     await renderWithProviders(<GameDetailScreen />);
     await waitFor(() => screen.getByText("Como jogar"));
     expect(screen.getByTestId("video")).toBeTruthy();
@@ -141,7 +156,7 @@ describe("GameDetailScreen", () => {
 
   test("sem vídeo não mostra a seção", async () => {
     mockRouteParams = { gameId: "g1" };
-    mockedGet.mockResolvedValue({ data: { ...azul, videoUrl: null } });
+    answer({ "/games/g1": { ...azul, videoUrl: null } });
     await renderWithProviders(<GameDetailScreen />);
     await waitFor(() => screen.getByText("Monte o mosaico mais bonito."));
     expect(screen.queryByText("Como jogar")).toBeNull();
@@ -149,7 +164,7 @@ describe("GameDetailScreen", () => {
 
   test("não tem botão de reservar mesa", async () => {
     mockRouteParams = { gameId: "g1" };
-    mockedGet.mockResolvedValue({ data: azul });
+    answer({ "/games/g1": azul });
     await renderWithProviders(<GameDetailScreen />);
     await waitFor(() => screen.getByText("Monte o mosaico mais bonito."));
     expect(screen.queryByText(/Reservar/)).toBeNull();
@@ -157,7 +172,7 @@ describe("GameDetailScreen", () => {
 
   test("voltar retorna", async () => {
     mockRouteParams = { gameId: "g1" };
-    mockedGet.mockResolvedValue({ data: azul });
+    answer({ "/games/g1": azul });
     await renderWithProviders(<GameDetailScreen />);
     await fireEvent.press(screen.getByRole("button", { name: "Voltar" }));
     expect(mockGoBack).toHaveBeenCalled();

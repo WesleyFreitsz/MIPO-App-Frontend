@@ -1,17 +1,17 @@
 import React, { useEffect, useState } from "react";
-import { Image, Pressable, View } from "react-native";
+import { View } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bookmark, Dices, Heart, Star } from "lucide-react-native";
+import { Bookmark, Dices, Heart } from "lucide-react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { api } from "../services/api";
-import { Avatar, BackButton, Button, Card, Chip, ErrorState, GameTile, Hero, Input, LoadingState, MipoText, Screen, SectionHeader, showAlert } from "../components/ui";
-import { useTheme } from "../theme/ThemeProvider";
-import { radius, stroke } from "../theme/tokens";
+import { Avatar, BackButton, Button, Card, Chip, ErrorState, Hero, Input, LoadingState, MipoText, Screen, SectionHeader, showAlert } from "../components/ui";
 import { Jogo } from "../types";
 import { GameReview, GameUserMark, Page } from "./jogo/monthlyGameTypes";
 import { categoriesText, playersRange } from "./jogo/jogoFormat";
+import { FLIP_CARD_HEIGHT, GameFlipCard } from "./jogo/GameFlipCard";
+import { StarRating } from "./loja/StarRating";
 import { RegisterPlaySheet } from "./jogo/RegisterPlaySheet";
 
 function GameVideoPlayer({ videoUrl }: { videoUrl: string }) {
@@ -39,25 +39,6 @@ function Stat({ value, label }: { value: string; label: string }) {
       </MipoText>
       <MipoText variant="micro">{label}</MipoText>
     </Card>
-  );
-}
-
-function StarRating({ value, onChange }: { value: number; onChange: (rating: number) => void }) {
-  const { colors } = useTheme();
-  return (
-    <View style={{ flexDirection: "row", gap: 6 }} accessibilityRole="adjustable" accessibilityLabel={`Sua nota: ${value} de 5`}>
-      {[1, 2, 3, 4, 5].map((rating) => (
-        <Pressable
-          key={rating}
-          onPress={() => onChange(rating)}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel={`Dar nota ${rating}`}
-        >
-          <Star size={30} strokeWidth={2.2} color={colors.line} fill={rating <= value ? colors.yellow : "transparent"} />
-        </Pressable>
-      ))}
-    </View>
   );
 }
 
@@ -107,7 +88,7 @@ function GameMarks({ gameId }: { gameId: string }) {
       </View>
 
       <SectionHeader title="Sua avaliação" />
-      <StarRating value={rating} onChange={setRating} />
+      <StarRating value={rating} onChange={setRating} size={36} label="Sua nota" />
       <Input placeholder="Conta o que achou (opcional)" value={review} onChangeText={setReview} multiline maxLength={1000} containerStyle={{ marginTop: 10 }} />
       <Button
         label="Salvar avaliação"
@@ -163,7 +144,6 @@ export function resolveVideoUrl(videoUrl: string | null | undefined): string | n
 export default function GameDetailScreen() {
   const route = useRoute<{ key: string; name: string; params?: { gameId?: string } }>();
   const navigation = useNavigation();
-  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const gameId = route.params?.gameId;
   const [registerPlayVisible, setRegisterPlayVisible] = useState(false);
@@ -179,29 +159,21 @@ export default function GameDetailScreen() {
 
   return (
     <Screen scroll safeTop={false}>
-      <Hero tone="teal" paddingTop={insets.top + 6} style={{ height: 230 + insets.top }}>
+      <Hero tone="teal" paddingTop={insets.top + 6} style={{ height: FLIP_CARD_HEIGHT + 66 + insets.top }}>
         <View style={{ flexDirection: "row" }}>
           <BackButton onPress={() => navigation.goBack()} />
         </View>
         {game ? (
-          <View style={{ position: "absolute", left: 0, right: 0, bottom: 18, alignItems: "center" }}>
-            {game.imageUrl ? (
-              <View
-                style={{
-                  width: 120,
-                  height: 150,
-                  borderRadius: radius.tile,
-                  borderWidth: stroke.regular,
-                  borderColor: colors.line,
-                  overflow: "hidden",
-                  transform: [{ rotate: "-3deg" }],
-                }}
-              >
-                <Image source={{ uri: game.imageUrl }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
-              </View>
-            ) : (
-              <GameTile name={game.name} tone="yellow" tilt={-3} width={110} height={140} />
-            )}
+          <View style={{ position: "absolute", left: 60, right: 60, bottom: 26, alignItems: "center" }}>
+            <GameFlipCard
+              name={game.name}
+              imageUrl={game.imageUrl}
+              facts={[
+                { label: "jogadores", value: players || "a combinar" },
+                { label: game.ratingCount === 1 ? "1 avaliação" : `${game.ratingCount ?? 0} avaliações`, value: game.ratingAverage ? `${game.ratingAverage.toFixed(1)} de 5` : "sem nota" },
+                { label: "categoria", value: categoriesText(game.category) || "livre" },
+              ]}
+            />
           </View>
         ) : null}
       </Hero>
@@ -220,7 +192,7 @@ export default function GameDetailScreen() {
           {players ? (
             <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
               <Stat value={players} label="jogadores" />
-              {game.ratingAverage !== null ? (
+              {game.ratingAverage ? (
                 <Stat value={`★ ${game.ratingAverage.toFixed(1)}`} label={game.ratingCount === 1 ? "1 avaliação" : `${game.ratingCount} avaliações`} />
               ) : (
                 <Stat value="No acervo" label="disponível" />

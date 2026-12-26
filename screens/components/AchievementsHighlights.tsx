@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Image, Modal, ScrollView, View } from "react-native";
+import { Image, Modal, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Lock, Star, X } from "lucide-react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -20,8 +20,11 @@ import {
   Skeleton,
   showAlert,
 } from "../../components/ui";
+import { AchievementToken } from "../../components/scene/AchievementToken";
+import { haptic } from "../../motion/haptics";
+import { errorMessage } from "../../services/errors";
 import { useTheme } from "../../theme/ThemeProvider";
-import { foregroundOn, stroke } from "../../theme/tokens";
+import { stroke } from "../../theme/tokens";
 
 interface Raridade {
   id?: string;
@@ -54,8 +57,7 @@ interface Props {
   triggerOpenAll?: number;
 }
 
-const CARD_WIDTH = 84;
-const LOCKED_OPACITY = 0.45;
+const TOKEN_SIZE = 88;
 const TROFEUS: CharacterName[] = ["trofeu1", "trofeu2", "trofeu3", "trofeu4", "trofeu5", "trofeu6"];
 const DEFAULT_RARIDADE_NAME = "Padrão";
 
@@ -154,35 +156,42 @@ interface ConquistaCardProps {
   onPress: () => void;
 }
 
+function ConquistaIcon({ conquista, character, size, motion }: { conquista: Conquista; character: CharacterName; size: number; motion: CharacterMotion }) {
+  return conquista.icon ? (
+    <Image source={{ uri: conquista.icon }} style={{ width: size, height: size, borderRadius: size / 2 }} />
+  ) : (
+    <Character name={character} size={size} motion={motion} />
+  );
+}
+
 function ConquistaCard({ conquista, character, motion, dimmed, onPress }: ConquistaCardProps) {
   const { colors } = useTheme();
-  const tone = raridadeTone(conquista.rarity);
-  const foreground = tone === "neutral" ? colors.text : foregroundOn(tone, colors);
+  const rarity = conquista.rarity?.name;
 
   return (
-    <View style={{ width: CARD_WIDTH, opacity: dimmed ? LOCKED_OPACITY : 1 }}>
-      <Card
-        tone={tone}
-        onPress={onPress}
-        accessibilityLabel={dimmed ? `${conquista.title}, bloqueada` : conquista.title}
-        contentStyle={{ alignItems: "center", paddingHorizontal: 6, paddingVertical: 8, minHeight: 112 }}
-      >
-        {conquista.rarity?.color ? (
-          <View style={{ position: "absolute", top: 7, right: 7 }}>
-            <RaridadeDot color={conquista.rarity.color} />
-          </View>
-        ) : null}
-        <Character name={character} size={50} motion={motion} />
-        <MipoText variant="micro" numberOfLines={2} style={{ color: foreground, textAlign: "center", marginTop: 4 }}>
-          {conquista.title}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[conquista.title, rarity, dimmed ? "bloqueada" : null].filter(Boolean).join(", ")}
+      onPress={() => {
+        haptic.tap();
+        onPress();
+      }}
+      style={({ pressed }) => ({ width: TOKEN_SIZE + 8, alignItems: "center", gap: 4, transform: [{ translateY: pressed ? -3 : 0 }] })}
+    >
+      <AchievementToken tone={raridadeTone(conquista.rarity)} size={TOKEN_SIZE} locked={dimmed}>
+        <ConquistaIcon conquista={conquista} character={character} size={TOKEN_SIZE * 0.52} motion={motion} />
+      </AchievementToken>
+      <MipoText variant="caption" color="text" numberOfLines={2} style={{ textAlign: "center" }}>
+        {conquista.title}
+      </MipoText>
+      {dimmed && conquista.progress ? (
+        <MipoText variant="micro">{`${conquista.progress.current} de ${conquista.progress.target}`}</MipoText>
+      ) : rarity ? (
+        <MipoText variant="micro" style={{ color: colors.muted }}>
+          {rarity}
         </MipoText>
-        {dimmed && conquista.progress ? (
-          <MipoText variant="micro" style={{ color: foreground, marginTop: 2 }}>
-            {`${conquista.progress.current}/${conquista.progress.target}`}
-          </MipoText>
-        ) : null}
-      </Card>
-    </View>
+      ) : null}
+    </Pressable>
   );
 }
 
@@ -211,7 +220,7 @@ export default function AchievementsHighlights({ userId, isOwnProfile = false, t
       queryClient.invalidateQueries({ queryKey: ["achievements", userId] });
       setSelectedAch(null);
     },
-    onError: () => showAlert("Erro", "Você só pode destacar até 3 conquistas."),
+    onError: (error) => showAlert("O destaque não mudou", errorMessage(error, "Você pode destacar até 3 conquistas.")),
   });
 
   const obtainedAch = achievements.filter((a) => a.isObtained);
@@ -243,7 +252,7 @@ export default function AchievementsHighlights({ userId, isOwnProfile = false, t
         <SectionHeader title="Conquistas" />
         <View style={{ flexDirection: "row", gap: 10 }}>
           {[0, 1, 2].map((index) => (
-            <Skeleton key={index} height={112} style={{ width: CARD_WIDTH }} />
+            <Skeleton key={index} height={TOKEN_SIZE} style={{ width: TOKEN_SIZE, borderRadius: TOKEN_SIZE / 2 }} />
           ))}
         </View>
       </View>
@@ -268,7 +277,7 @@ export default function AchievementsHighlights({ userId, isOwnProfile = false, t
           horizontal
           showsHorizontalScrollIndicator={false}
           style={{ marginHorizontal: -SCREEN_PADDING }}
-          contentContainerStyle={{ paddingHorizontal: SCREEN_PADDING, paddingBottom: 6, gap: 10 }}
+          contentContainerStyle={{ paddingHorizontal: SCREEN_PADDING, paddingBottom: 6, gap: 12 }}
         >
           {displayHighlights.map((ach, index) => (
             <ConquistaCard
@@ -289,19 +298,9 @@ export default function AchievementsHighlights({ userId, isOwnProfile = false, t
             <View style={{ position: "absolute", top: 0, right: 0 }}>
               <IconButton icon={X} size={34} accessibilityLabel="Fechar" onPress={() => setSelectedAch(null)} />
             </View>
-            <Card tone={selectedTone} contentStyle={{ alignItems: "center", justifyContent: "center", width: 112, height: 112, padding: 6 }}>
-              <View style={{ opacity: selectedAch.isObtained ? 1 : LOCKED_OPACITY }}>
-                {selectedAch.icon ? (
-                  <Image
-                    source={{ uri: selectedAch.icon }}
-                    blurRadius={selectedAch.isObtained ? 0 : 5}
-                    style={{ width: 84, height: 84, borderRadius: 14 }}
-                  />
-                ) : (
-                  <Character name={characterOf(selectedAch)} size={84} motion={selectedAch.isObtained ? "wiggle" : "none"} />
-                )}
-              </View>
-            </Card>
+            <AchievementToken tone={selectedTone} size={148} locked={!selectedAch.isObtained} spinLabel={`Girar a ficha ${selectedAch.title}`}>
+              <ConquistaIcon conquista={selectedAch} character={characterOf(selectedAch)} size={78} motion="none" />
+            </AchievementToken>
 
             <MipoText variant="screenTitle" style={{ fontSize: 22, textAlign: "center", marginTop: 6 }}>
               {selectedAch.title}
@@ -330,7 +329,7 @@ export default function AchievementsHighlights({ userId, isOwnProfile = false, t
             <Card flat style={{ alignSelf: "stretch" }} contentStyle={{ alignItems: "center", backgroundColor: colors.surface2 }}>
               <MipoText variant="caption">
                 <MipoText variant="bodyBold">{`${Number(selectedAch.obtainedPercentage || 0).toFixed(1)}%`}</MipoText>
-                {" dos usuários têm essa conquista"}
+                {" dos jogadores têm essa conquista"}
               </MipoText>
             </Card>
 
