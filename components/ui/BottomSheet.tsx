@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReducedMotion } from "../../motion/reducedMotion";
 import { useTheme } from "../../theme/ThemeProvider";
 import { radius, stroke } from "../../theme/tokens";
+import { SurfaceInk } from "./surfaceInk";
 
 export interface BottomSheetProps {
   visible: boolean;
@@ -53,7 +54,7 @@ export function BottomSheet({ visible, onClose, children, contentStyle }: Bottom
           ]}
         >
           <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: colors.muted, opacity: 0.5, alignSelf: "center", marginBottom: 12 }} />
-          {children}
+          <SurfaceInk.Provider value={null}>{children}</SurfaceInk.Provider>
         </Animated.View>
       </KeyboardAvoidingView>
     </Modal>

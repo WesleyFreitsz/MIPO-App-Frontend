@@ -7,6 +7,7 @@ import {
   Avatar,
   Button,
   Card,
+  Character,
   Checkbox,
   Chip,
   EmptyState,
@@ -109,7 +110,7 @@ export function AwardAchievementTab({ achievements }: AwardAchievementTabProps) 
                 setSelected([]);
               }}
             >
-              <Image source={{ uri: item.icon }} style={{ width: 40, height: 40, borderRadius: 20 }} />
+              {item.icon ? <Image source={{ uri: item.icon }} style={{ width: 40, height: 40, borderRadius: 20 }} /> : <Character name="trofeu4" size={44} motion="none" />}
               <MipoText variant="micro" color={active ? "onColor" : "text"} numberOfLines={2} style={{ textAlign: "center" }}>
                 {item.title}
               </MipoText>

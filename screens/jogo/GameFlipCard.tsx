@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Image, Pressable, View } from "react-native";
 import { RotateCw } from "lucide-react-native";
 import { Easing, useSharedValue, withTiming } from "react-native-reanimated";
@@ -26,11 +26,14 @@ export function GameFlipCard({ name, imageUrl, facts }: GameFlipCardProps) {
   const [showsFacts, setShowsFacts] = useState(false);
   const angle = useSharedValue(reducedMotion ? 0 : 180);
 
-  const turnTo = (degrees: number) => {
-    angle.value = reducedMotion ? degrees : withTiming(degrees, { duration: FLIP_MS, easing: Easing.bezier(0.16, 1, 0.3, 1) });
-  };
+  const turnTo = useCallback(
+    (degrees: number) => {
+      angle.value = reducedMotion ? degrees : withTiming(degrees, { duration: FLIP_MS, easing: Easing.bezier(0.16, 1, 0.3, 1) });
+    },
+    [angle, reducedMotion],
+  );
 
-  useEffect(() => turnTo(0), []);
+  useEffect(() => turnTo(0), [turnTo]);
 
   const flip = () => {
     haptic.tap();

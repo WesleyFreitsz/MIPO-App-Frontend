@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useContext } from "react";
 import { Text, TextProps, TextStyle } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 import { ColorName, fontFamily, typeScale } from "../../theme/tokens";
+import { SurfaceInk } from "./surfaceInk";
 
 export type TextVariant =
   | "hero"
@@ -40,6 +41,9 @@ export interface MipoTextProps extends TextProps {
 
 export function MipoText({ variant = "body", color, style, ...props }: MipoTextProps) {
   const { colors } = useTheme();
+  const surfaceInk = useContext(SurfaceInk);
   const { defaultColor, ...variantStyle } = variants[variant];
-  return <Text {...props} style={[variantStyle, { color: colors[color ?? defaultColor] }, style]} />;
+  const colorName = color ?? defaultColor;
+  const followsSurface = surfaceInk !== null && (colorName === "text" || colorName === "muted");
+  return <Text {...props} style={[variantStyle, { color: followsSurface ? surfaceInk : colors[colorName] }, style]} />;
 }

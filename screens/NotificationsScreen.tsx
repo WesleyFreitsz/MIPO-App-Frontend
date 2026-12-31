@@ -98,7 +98,7 @@ export default function NotificationsScreen() {
       api.patch("/notifications/read-all").catch(() => {});
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
     }
-  }, [activeTab]);
+  }, [activeTab, queryClient]);
 
   const {
     data: reqsData,

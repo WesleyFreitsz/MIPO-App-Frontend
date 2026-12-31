@@ -22,16 +22,10 @@ import { radius, stroke } from "../theme/tokens";
 import { EventoDetail } from "../types";
 import { errorMessage } from "../services/errors";
 import { resolveImageForUpload } from "./social/uploadImage";
-import { isLocalFile } from "../services/uploads";
 
 interface AdminCreateEventScreenProps {
   navigation: Pick<NavigationProp<ParamListBase>, "goBack">;
   route: { params?: { eventId?: string } };
-}
-
-interface ApiError {
-  response?: { data?: { message?: string } };
-  message?: string;
 }
 
 const localOptions = [

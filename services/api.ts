@@ -1,4 +1,4 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
+import axios, { AxiosError, InternalAxiosRequestConfig, isAxiosError } from "axios";
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
@@ -103,7 +103,7 @@ async function requestNewAccessToken(): Promise<string | null> {
     await saveAuthResponse(data);
     return data.access_token;
   } catch (error) {
-    if (startedIn === session && axios.isAxiosError(error) && error.response?.status === 401) return null;
+    if (startedIn === session && isAxiosError(error) && error.response?.status === 401) return null;
     throw error;
   }
 }

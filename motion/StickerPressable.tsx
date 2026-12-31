@@ -66,7 +66,7 @@ export function StickerPressable({
       <View>
         <StickerBase shadowOffset={shadowOffset} radius={radius} testID={testID} />
         <Animated.View testID={testID ? `${testID}-face` : undefined} style={[{ borderRadius: radius }, faceStyle, faceAnimatedStyle]}>
-          <StickerGloss radius={radius} />
+          <StickerGloss radius={radius} glint={shadowOffset > offsets.small} />
           {children}
           {peeled ? <PeelingCorner progress={pressed} /> : null}
         </Animated.View>

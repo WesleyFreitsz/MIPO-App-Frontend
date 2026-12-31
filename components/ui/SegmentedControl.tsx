@@ -40,7 +40,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
             style={{
               flexGrow: 1,
               minHeight: 40,
-              paddingHorizontal: 10,
+              paddingHorizontal: options.length > 4 ? 7 : 10,
               alignItems: "center",
               justifyContent: "center",
               borderRadius: 11,

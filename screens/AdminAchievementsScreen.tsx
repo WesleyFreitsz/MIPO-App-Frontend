@@ -393,7 +393,7 @@ export default function AdminAchievementsScreen() {
                         borderColor: item.rarity?.color || colors.line,
                       }}
                     >
-                      <Image source={{ uri: item.icon }} style={{ width: "100%", height: "100%" }} />
+                      {item.icon ? <Image source={{ uri: item.icon }} style={{ width: "100%", height: "100%" }} /> : <Character name="trofeu4" size={44} motion="none" />}
                     </View>
                     <View style={{ flex: 1, gap: 2 }}>
                       <MipoText variant="cardTitle" numberOfLines={1}>

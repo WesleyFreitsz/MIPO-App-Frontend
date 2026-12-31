@@ -30,14 +30,18 @@ export function StickerBase({ shadowOffset, radius, testID }: { shadowOffset: nu
   );
 }
 
-export function StickerGloss({ radius }: { radius: number }) {
+export function StickerGloss({ radius, glint = true }: { radius: number; glint?: boolean }) {
   const { colors } = useTheme();
   const start = Math.max(8, radius * 0.65);
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: Math.max(0, radius - stroke.regular), overflow: "hidden" }]}>
       <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 4, backgroundColor: colors.shade }} />
-      <View style={{ position: "absolute", top: 3, left: start, width: 16, height: 3, borderRadius: 2, backgroundColor: colors.gloss }} />
-      <View style={{ position: "absolute", top: 3, left: start + 20, width: 4, height: 3, borderRadius: 2, backgroundColor: colors.gloss }} />
+      {glint ? (
+        <>
+          <View style={{ position: "absolute", top: 3, left: start, width: 16, height: 3, borderRadius: 2, backgroundColor: colors.gloss }} />
+          <View style={{ position: "absolute", top: 3, left: start + 20, width: 4, height: 3, borderRadius: 2, backgroundColor: colors.gloss }} />
+        </>
+      ) : null}
     </View>
   );
 }

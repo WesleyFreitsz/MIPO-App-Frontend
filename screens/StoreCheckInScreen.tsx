@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NavigationProp, ParamListBase } from "@react-navigation/native";
@@ -23,20 +23,21 @@ export default function StoreCheckInScreen({ embedded = false }: { embedded?: bo
   const [state, setState] = useState<CheckInState>({ status: "scanning" });
   const handledCode = useRef<string | null>(null);
 
-  const submit = (code: string) => {
+  const { mutate } = checkIn;
+  const submit = useCallback((code: string) => {
     if (handledCode.current === code) return;
     handledCode.current = code;
     setState({ status: "sending" });
-    checkIn.mutate(code, {
+    mutate(code, {
       onSuccess: () => setState({ status: "done" }),
-      onError: (error) => setState({ status: "error", message: errorMessage(error) }),
+      onError: (error) => setState({ status: "error", message: errorMessage(error, "O check-in não foi feito. Tente de novo.") }),
     });
-  };
+  }, [mutate]);
 
   const linkCode = route.params?.code;
   useEffect(() => {
     if (linkCode) submit(linkCode);
-  }, [linkCode]);
+  }, [linkCode, submit]);
 
   const scanAgain = () => {
     handledCode.current = null;

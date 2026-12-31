@@ -1,5 +1,5 @@
 import React from "react";
-import { View } from "react-native";
+import { View, useWindowDimensions } from "react-native";
 import type { NavigationProp, ParamListBase } from "@react-navigation/native";
 import {
   Bell,
@@ -61,6 +61,8 @@ const menuItems: AdminMenuItem[] = [
 
 export default function AdminDashboard({ navigation }: AdminDashboardProps) {
   const { user } = useAuth();
+  const { width } = useWindowDimensions();
+  const tileWidth = width >= 700 ? "23%" : "47.5%";
   const role = user?.role;
   const visibleItems =
     role === "ADMIN" ? menuItems : menuItems.filter((item) => role !== undefined && role !== "USER" && item.roles?.includes(role));
@@ -76,13 +78,13 @@ export default function AdminDashboard({ navigation }: AdminDashboardProps) {
         <Character name="pocao2" size={80} />
       </Card>
 
-      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 14 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: width >= 700 ? "flex-start" : "space-between", columnGap: width >= 700 ? "2.6%" : undefined, rowGap: 16 }}>
         {visibleItems.map((item) => (
           <Card
             key={item.route}
             onPress={() => navigation.navigate(item.route)}
             accessibilityLabel={item.title}
-            style={{ width: "47.5%" }}
+            style={{ width: tileWidth }}
             contentStyle={{ alignItems: "flex-start", gap: 10, minHeight: 96 }}
           >
             <IconBox icon={item.icon} tone={item.tone} size={40} />

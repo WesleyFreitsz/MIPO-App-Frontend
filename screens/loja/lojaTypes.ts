@@ -67,8 +67,8 @@ export interface CartLine {
 export const MENU_CATEGORY_LABEL: Record<MenuCategory, string> = {
   FOOD: "Comidas",
   DRINK: "Bebidas",
-  DESSERT: "Sobremesas",
-  OTHER: "Outros",
+  DESSERT: "Doces",
+  OTHER: "Mais",
 };
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {

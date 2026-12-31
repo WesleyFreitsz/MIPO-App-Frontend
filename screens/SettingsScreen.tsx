@@ -141,10 +141,10 @@ export default function SettingsScreen({ navigation }: SettingsScreenProps) {
         <SectionHeader title="Privacidade" />
         <Card contentStyle={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <View style={{ flex: 1 }}>
-            <MipoText variant="body">Mostrar online e "visto por último"</MipoText>
+            <MipoText variant="body">Mostrar quando estou online e a última vez que entrei</MipoText>
             <MipoText variant="caption">Quando desligado, ninguém vê se você está online no chat.</MipoText>
           </View>
-          <Checkbox checked={showLastSeen} accessibilityLabel={'Mostrar online e "visto por último"'} onChange={(enabled) => lastSeenMutation.mutate(enabled)} />
+          <Checkbox checked={showLastSeen} accessibilityLabel="Mostrar quando estou online e a última vez que entrei" onChange={(enabled) => lastSeenMutation.mutate(enabled)} />
         </Card>
         <View style={{ gap: 10, marginTop: 10 }}>
           <SettingsRow icon={Download} label={exportMutation.isPending ? "Preparando seus dados…" : "Baixar meus dados"} onPress={() => exportMutation.mutate()} />

@@ -72,9 +72,7 @@ export function usePushNotifications() {
       }
 
       if (finalStatus !== "granted") {
-        try {
-          await api.patch("/users/notification-token", { token: null });
-        } catch (e) {}
+        await api.patch("/users/notification-token", { token: null }).catch(() => undefined);
         return null;
       }
 

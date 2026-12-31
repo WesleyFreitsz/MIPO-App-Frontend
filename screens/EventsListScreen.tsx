@@ -64,7 +64,7 @@ export default function EventsListScreen({ navigation, route }: EventsListScreen
     queryKey: ["events"],
     queryFn: async () => (await api.get<EventoDetail[]>("/events")).data,
   });
-  const events = eventsQuery.data ?? [];
+  const events = useMemo(() => eventsQuery.data ?? [], [eventsQuery.data]);
 
   const sections = useMemo(
     () => groupEventosByDay(filterEventos(events, period, search)).map((group) => ({ title: formatDateLong(group.day), data: group.eventos })),

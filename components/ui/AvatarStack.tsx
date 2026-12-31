@@ -38,7 +38,7 @@ export function AvatarStack({ people, max = 3, testID }: { people: StackPerson[]
             justifyContent: "center",
           }}
         >
-          <MipoText variant="micro" color="text">{`+${rest}`}</MipoText>
+          <MipoText variant="micro" style={{ color: colors.text }}>{`+${rest}`}</MipoText>
         </View>
       ) : null}
     </View>

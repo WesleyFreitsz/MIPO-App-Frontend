@@ -44,9 +44,10 @@ interface AchievementTokenProps {
 export function AchievementToken({ tone, size, locked = false, spinLabel, children }: AchievementTokenProps) {
   const reducedMotion = useReducedMotion();
   const angle = useSharedValue(0);
-  const colors = locked ? LOCKED : tokenColors(tone);
-  const front = useMemo(() => tokenSvg(colors, locked ? "lock" : "empty"), [locked, tone]);
-  const back = useMemo(() => tokenSvg({ ...colors, face: colors.rim }, "star"), [locked, tone]);
+  const [front, back] = useMemo(() => {
+    const colors = locked ? LOCKED : tokenColors(tone);
+    return [tokenSvg(colors, locked ? "lock" : "empty"), tokenSvg({ ...colors, face: colors.rim }, "star")];
+  }, [locked, tone]);
   const spins = Boolean(spinLabel) && !locked;
 
   const spin = useCallback(() => {

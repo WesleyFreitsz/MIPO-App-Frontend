@@ -45,6 +45,7 @@ interface FeaturedGame {
   imageUrl?: string | null;
 }
 
+const NO_MONTHLY_GAMES: MonthlyPeriod["games"] = [];
 const tileTones: AccentName[] = ["teal", "lime", "lilac", "yellow", "orange", "pink"];
 const tileTilts = [-2, 1.5, -1];
 
@@ -106,7 +107,7 @@ export default function HomeScreen() {
   const eventos = eventsQuery.data ?? [];
   const nextEventos = upcomingApprovedEventos(eventos, new Date(), 3);
   const featuredGames = featuredGamesQuery.data ?? [];
-  const monthlyGames = monthlyGamesQuery.data?.games ?? [];
+  const monthlyGames = monthlyGamesQuery.data?.games ?? NO_MONTHLY_GAMES;
   const loading = eventsQuery.isLoading || featuredGamesQuery.isLoading;
   const failed = eventsQuery.isError || featuredGamesQuery.isError;
   const refreshing = eventsQuery.isRefetching || featuredGamesQuery.isRefetching || monthlyGamesQuery.isRefetching;
@@ -244,7 +245,8 @@ export default function HomeScreen() {
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: 12, paddingVertical: 6, paddingRight: 8 }}
+                  style={{ marginHorizontal: -SCREEN_PADDING }}
+                  contentContainerStyle={{ gap: 14, paddingVertical: 8, paddingHorizontal: SCREEN_PADDING }}
                 >
                   {featuredGames.map((game, index) => (
                     <GameTile
@@ -254,8 +256,8 @@ export default function HomeScreen() {
                       imageUrl={game.imageUrl}
                       tone={tileTones[index % tileTones.length]}
                       tilt={tileTilts[index % tileTilts.length]}
-                      width={96}
-                      height={116}
+                      width={112}
+                      height={132}
                       onPress={() => navigation.navigate("GameDetail", { gameId: game.id })}
                     />
                   ))}

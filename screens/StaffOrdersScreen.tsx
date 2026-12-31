@@ -126,7 +126,7 @@ export default function StaffOrdersScreen() {
     onError: (error) => showAlert("A comanda continua aberta", errorMessage(error)),
   });
 
-  const orders = feedQuery.data ?? [];
+  const orders = useMemo(() => feedQuery.data ?? [], [feedQuery.data]);
   const counts = useMemo(
     () => ({
       new: orders.filter((o) => o.status === "PENDING").length,
@@ -282,7 +282,7 @@ export default function StaffOrdersScreen() {
           {...listStyle}
           key={`cols-${columns}`}
           numColumns={columns}
-          columnWrapperStyle={columns > 1 ? { gap: 16 } : undefined}
+          columnWrapperStyle={columns > 1 ? { gap: 16, alignItems: "flex-start" } : undefined}
           data={visibleOrders}
           keyExtractor={(item) => item.id}
           renderItem={renderOrder}
