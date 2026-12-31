@@ -46,7 +46,7 @@ describe("eventoParticipation", () => {
 
 describe("eventoLocation", () => {
   test("usa o espaço padrão", () => {
-    expect(eventoLocation(base)).toBe("SALÃO");
+    expect(eventoLocation(base)).toBe("Salão da Mipo");
   });
 
   test("usa o local personalizado quando for o caso", () => {

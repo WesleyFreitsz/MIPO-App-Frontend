@@ -4,7 +4,7 @@ import { NavigationContext } from "@react-navigation/native";
 import { ArrowLeft } from "lucide-react-native";
 import { StickerPressable } from "../../motion/StickerPressable";
 import { useTheme } from "../../theme/ThemeProvider";
-import { stroke } from "../../theme/tokens";
+import { offset, stroke } from "../../theme/tokens";
 import { MipoText } from "./Text";
 
 export interface ScreenHeaderProps {
@@ -22,7 +22,7 @@ export function BackButton({ onPress }: { onPress: () => void }) {
       accessibilityLabel="Voltar"
       onPress={onPress}
       radius={19}
-      shadowOffset={2}
+      shadowOffset={offset.small}
       hitSlop={6}
       faceStyle={{
         width: 38,

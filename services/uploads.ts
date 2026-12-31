@@ -1,5 +1,8 @@
 import { isAxiosError } from "axios";
 import { api } from "./api";
+import { UserFacingError, errorMessage } from "./errors";
+
+const UPLOAD_TIMEOUT_MS = 120_000;
 
 export type UploadEndpoint = "/uploads/avatar" | "/uploads/chat-content" | "/uploads/video";
 
@@ -24,7 +27,7 @@ const EXTENSION_TYPES: Record<string, string> = {
   "3gp": "video/3gpp",
 };
 
-export class UploadError extends Error {}
+export class UploadError extends UserFacingError {}
 
 function describeMedia(media: PickedMedia, fallbackType: string) {
   const fileName = media.fileName || media.uri.split("/").pop() || `arquivo-${Date.now()}`;
@@ -34,15 +37,8 @@ function describeMedia(media: PickedMedia, fallbackType: string) {
 }
 
 function uploadErrorMessage(error: unknown): string {
-  if (isAxiosError(error)) {
-    const status = error.response?.status;
-    const serverMessage = (error.response?.data as { message?: string | string[] } | undefined)?.message;
-    if (status === 413) return "O arquivo é grande demais. Escolha um menor.";
-    if (status === 400 && serverMessage) return Array.isArray(serverMessage) ? serverMessage.join("\n") : serverMessage;
-    if (!error.response) return "Sem conexão com o servidor. Confira sua internet e tente de novo.";
-    return "Não foi possível enviar o arquivo agora. Tente de novo em instantes.";
-  }
-  return "Não foi possível enviar o arquivo.";
+  if (isAxiosError(error) && error.response?.status === 413) return "O arquivo é grande demais. Escolha um menor.";
+  return errorMessage(error, "Não foi possível enviar o arquivo agora. Tente de novo em instantes.");
 }
 
 export async function uploadMedia(media: PickedMedia, endpoint: UploadEndpoint): Promise<string> {
@@ -53,6 +49,7 @@ export async function uploadMedia(media: PickedMedia, endpoint: UploadEndpoint):
   try {
     const response = await api.post<{ url: string }>(endpoint, formData, {
       headers: { "Content-Type": "multipart/form-data" },
+      timeout: UPLOAD_TIMEOUT_MS,
     });
     return response.data.url;
   } catch (error) {

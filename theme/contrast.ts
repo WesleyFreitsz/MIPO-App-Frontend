@@ -17,3 +17,24 @@ export function contrastRatio(foreground: string, background: string): number {
   const [lighter, darker] = a > b ? [a, b] : [b, a];
   return (lighter + 0.05) / (darker + 0.05);
 }
+
+const AA_TEXT = 4.5;
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+function mix(hex: string, target: string, amount: number): string {
+  const channel = (color: string, start: number) => parseInt(color.slice(start, start + 2), 16);
+  return `#${[1, 3, 5]
+    .map((start) => Math.round(channel(hex, start) + (channel(target, start) - channel(hex, start)) * amount))
+    .map((value) => value.toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
+export function legibleOn(color: string, background: string, fallback: string): string {
+  if (!HEX_COLOR.test(color)) return fallback;
+  const target = contrastRatio("#000000", background) > contrastRatio("#FFFFFF", background) ? "#000000" : "#FFFFFF";
+  for (let amount = 0; amount < 1; amount += 0.1) {
+    const candidate = mix(color, target, amount);
+    if (contrastRatio(candidate, background) >= AA_TEXT) return candidate;
+  }
+  return fallback;
+}

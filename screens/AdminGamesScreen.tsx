@@ -170,6 +170,7 @@ export default function AdminGamesScreen() {
   });
 
   const deleteMutation = useMutation({
+    meta: { errorMessage: "O jogo não foi excluído." },
     mutationFn: (id: string) => api.delete(`/games/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["games"] });
@@ -178,12 +179,14 @@ export default function AdminGamesScreen() {
   });
 
   const updateStatusMutation = useMutation({
+    meta: { errorMessage: "O jogo não mudou de situação." },
     mutationFn: ({ id, active }: { id: string; active: boolean }) =>
       api.patch(`/games/${id}`, { active }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["games"] }),
   });
 
   const toggleFeatureMutation = useMutation({
+    meta: { errorMessage: "O destaque não foi alterado." },
     mutationFn: (id: string) => api.patch(`/games/${id}/feature`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["games"] }),
   });

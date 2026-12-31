@@ -215,9 +215,9 @@ describe("Input, FieldLabel e IconBox", () => {
     expect(onChangeText).toHaveBeenCalledWith("Azul");
   });
 
-  test("FieldLabel em maiúsculas", async () => {
+  test("FieldLabel não grita em maiúsculas", async () => {
     await renderWithTheme(<FieldLabel>Jogadores</FieldLabel>);
-    expect(textStyle("Jogadores").textTransform).toBe("uppercase");
+    expect(textStyle("Jogadores").textTransform).toBeUndefined();
   });
 
   test("IconBox pinta com o tom", async () => {

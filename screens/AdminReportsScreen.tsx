@@ -100,7 +100,7 @@ export default function AdminReportsScreen({ navigation }: AdminReportsScreenPro
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 12 }}>
           <Avatar id={item.reportedUser?.id ?? item.id} name={reportedName || "?"} uri={item.reportedUser?.avatarUrl} />
           <View style={{ flex: 1 }}>
-            <MipoText variant="cardTitle" color="red" numberOfLines={1}>
+            <MipoText variant="cardTitle" color="redInk" numberOfLines={1}>
               @{reportedName}
             </MipoText>
             <MipoText variant="micro" numberOfLines={1}>

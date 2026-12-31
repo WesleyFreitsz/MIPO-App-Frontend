@@ -8,7 +8,7 @@ export function MentionText({ children, ...props }: Omit<MipoTextProps, "childre
     <MipoText {...props}>
       {children.split(MENTION_SPLIT).map((part, index) =>
         index % 2 === 1 ? (
-          <MipoText key={index} variant={props.variant} color="pink">
+          <MipoText key={index} variant={props.variant} color="pinkInk">
             {part}
           </MipoText>
         ) : (

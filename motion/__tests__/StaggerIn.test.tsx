@@ -4,6 +4,8 @@ import { FadeIn, FadeInDown } from "react-native-reanimated";
 import { render, screen } from "@testing-library/react-native";
 import { StaggerIn, enteringFor } from "../StaggerIn";
 
+jest.mock("react-native-reanimated", () => jest.requireActual("react-native-reanimated"));
+
 test("entrada normal sobe com mola e atraso por índice", () => {
   const animation = enteringFor(3, false);
   expect(animation).toBeInstanceOf(FadeInDown);

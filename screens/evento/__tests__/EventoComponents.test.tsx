@@ -37,7 +37,7 @@ describe("EventoDetailSheet", () => {
     await renderSheet();
     expect(screen.getByText("Noite de Eurogames")).toBeTruthy();
     expect(screen.getByText("sexta-feira, 23 de outubro · 19:30")).toBeTruthy();
-    expect(screen.getByText("SALÃO")).toBeTruthy();
+    expect(screen.getByText("Salão da Mipo")).toBeTruthy();
     expect(screen.getByText("Traga seu jogo favorito.")).toBeTruthy();
   });
 
@@ -89,7 +89,7 @@ describe("EventoCard", () => {
   test("destaque mostra dia, título e abre o evento", async () => {
     const onPress = jest.fn();
     await renderWithTheme(<EventoCard evento={evento} variant="destaque" onPress={onPress} />);
-    expect(screen.getByText("SEXTA · 19:30")).toBeTruthy();
+    expect(screen.getByText("Sexta, 19:30")).toBeTruthy();
     expect(screen.getByText("Noite de Eurogames")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Ver evento Noite de Eurogames" }));
     expect(onPress).toHaveBeenCalled();
@@ -99,7 +99,7 @@ describe("EventoCard", () => {
     await renderWithTheme(<EventoCard evento={evento} variant="lista" onPress={jest.fn()} />);
     expect(screen.getByText("SEX")).toBeTruthy();
     expect(screen.getByText("2 vão")).toBeTruthy();
-    expect(screen.getByText("SALÃO · 19:30")).toBeTruthy();
+    expect(screen.getByText("Salão da Mipo · 19:30")).toBeTruthy();
   });
 
   test("título longo é cortado", async () => {

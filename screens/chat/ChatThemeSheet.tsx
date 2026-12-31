@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 import ColorPicker from "react-native-wheel-color-picker";
 import { BottomSheet, Button, MipoText, SegmentedControl } from "../../components/ui";
 import { useTheme } from "../../theme/ThemeProvider";
-import { chatNameColors, stroke } from "../../theme/tokens";
+import { chatNameColors, legibleOn, stroke } from "../../theme/tokens";
 
 export type ChatThemeTab = "BUBBLE" | "NAME";
 
@@ -91,7 +91,7 @@ export function ChatThemeSheet({
               marginBottom: 16,
             }}
           >
-            <MipoText variant="micro" style={{ color: previewNameColor || defaultNameColor }}>
+            <MipoText variant="micro" style={{ color: legibleOn(previewNameColor || defaultNameColor, colors.surface, colors.text) }}>
               {myName}
             </MipoText>
             <MipoText variant="bodyBold">Essa é uma mensagem de teste do seu nome.</MipoText>
@@ -105,9 +105,9 @@ export function ChatThemeSheet({
                 accessibilityState={{ selected: previewNameColor === color }}
                 onPress={() => onPreviewNameColor(color)}
                 style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 20,
+                  width: 44,
+                  height: 44,
+                  borderRadius: 22,
                   backgroundColor: color,
                   borderWidth: previewNameColor === color ? stroke.thick : stroke.thin,
                   borderColor: colors.line,

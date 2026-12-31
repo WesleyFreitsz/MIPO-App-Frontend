@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Modal, Pressable, View } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { haptic } from "../../motion/haptics";
+import { StickerBase } from "../../motion/Sticker";
 import { useReducedMotion } from "../../motion/reducedMotion";
 import { useTheme } from "../../theme/ThemeProvider";
 import { AccentName, offset, radius, stroke } from "../../theme/tokens";
@@ -119,19 +120,8 @@ function AlertCard({ request }: { request: AlertRequest }) {
           onPress={closeFromOutside}
           style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.overlay }}
         />
-        <Animated.View entering={reducedMotion ? FadeIn.duration(160) : FadeInDown.duration(220)}>
-          <View
-            pointerEvents="none"
-            style={{
-              position: "absolute",
-              top: offset.card,
-              left: offset.card,
-              right: -offset.card,
-              bottom: -offset.card,
-              borderRadius: radius.card,
-              backgroundColor: colors.shadow,
-            }}
-          />
+        <Animated.View entering={reducedMotion ? FadeIn.duration(160) : FadeInDown.duration(220)} style={{ width: "100%", maxWidth: 420, alignSelf: "center" }}>
+          <StickerBase shadowOffset={offset.card} radius={radius.card} />
           <View
             accessibilityRole="alert"
             style={{

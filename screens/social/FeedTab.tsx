@@ -1,7 +1,7 @@
 import React from "react";
 import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
 import { Image as ImageIcon } from "lucide-react-native";
-import { Avatar, Card, EmptyState, IconBox, LoadingState, MipoText } from "../../components/ui";
+import { Avatar, Card, EmptyState, ErrorState, IconBox, LoadingState, MipoText } from "../../components/ui";
 import { StaggerIn } from "../../motion/StaggerIn";
 import { useTheme } from "../../theme/ThemeProvider";
 import { PostCard, SocialPost } from "./PostCard";
@@ -10,6 +10,7 @@ import { SocialUser } from "./socialFormat";
 export interface FeedTabProps {
   posts: SocialPost[] | undefined;
   loading: boolean;
+  failed: boolean;
   currentUser: SocialUser | null;
   canModerate?: boolean;
   bottomReserve: number;
@@ -40,6 +41,7 @@ function PostComposer({ user, onPress }: { user: SocialUser | null; onPress: () 
 export function FeedTab({
   posts,
   loading,
+  failed,
   currentUser,
   canModerate = false,
   bottomReserve,
@@ -55,7 +57,8 @@ export function FeedTab({
   onOpenProfile,
 }: FeedTabProps) {
   const { colors } = useTheme();
-  if (loading) return <LoadingState skeletons={2} />;
+  if (loading) return <LoadingState label="Buscando as histórias da mesa..." skeletons={2} />;
+  if (failed && !posts?.length) return <ErrorState onRetry={onRefresh} />;
 
   return (
     <FlatList

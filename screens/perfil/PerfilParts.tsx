@@ -71,7 +71,7 @@ export function PerfilHero({
                 justifyContent: "center",
               }}
             >
-              <ActivityIndicator color={colors.onPink} />
+              <ActivityIndicator color={colors.tabText} />
             </View>
           ) : null}
           <View
@@ -98,7 +98,7 @@ export function PerfilHero({
       <MipoText variant="screenTitle" style={{ color: foreground, marginTop: 8, textAlign: "center" }}>
         {person.name}
       </MipoText>
-      <MipoText variant="caption" style={{ color: foreground, opacity: 0.85, textAlign: "center" }}>
+      <MipoText variant="caption" style={{ color: foreground, textAlign: "center" }}>
         {[person.nickname ? `@${person.nickname}` : null, person.city].filter(Boolean).join(" · ")}
       </MipoText>
       {coins !== undefined ? (

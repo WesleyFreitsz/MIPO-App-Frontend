@@ -50,11 +50,11 @@ export function Button({
       disabled={inactive}
       onPress={onPress}
       radius={small ? 11 : radius.button}
-      hitSlop={small ? 6 : undefined}
+      hitSlop={small ? 5 : undefined}
       style={[block ? { alignSelf: "stretch" } : { alignSelf: "flex-start" }, style]}
       faceStyle={{
-        minHeight: small ? 34 : 44,
-        paddingHorizontal: small ? 10 : 16,
+        minHeight: small ? 36 : 48,
+        paddingHorizontal: small ? 11 : 16,
         paddingVertical: small ? 6 : 10,
         borderWidth: stroke.regular,
         borderColor: colors.line,
@@ -72,8 +72,8 @@ export function Button({
         <Icon color={foreground} size={small ? 15 : 17} strokeWidth={2.4} />
       ) : null}
       {label ? (
-        <View>
-          <MipoText variant="button" style={{ color: foreground, fontSize: small ? 13 : 15 }}>
+        <View style={{ flexShrink: 1 }}>
+          <MipoText variant="button" numberOfLines={small ? 1 : 2} style={{ textAlign: "center", color: foreground, fontSize: small ? 14 : 16 }}>
             {label}
           </MipoText>
         </View>

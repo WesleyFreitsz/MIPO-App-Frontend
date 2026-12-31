@@ -4,6 +4,7 @@ import { InfiniteData, useInfiniteQuery, useMutation, useQuery, useQueryClient }
 import { Plus, SquarePen, UserPlus } from "lucide-react-native";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../services/api";
+import { errorMessage } from "../services/errors";
 import { IconButton, Screen, ScreenHeader, SegmentedControl, useBottomReserve, showAlert } from "../components/ui";
 import { AmigosTab } from "./social/AmigosTab";
 import { ConversasTab } from "./social/ConversasTab";
@@ -92,6 +93,7 @@ export default function SocialScreen({ navigation, route }: SocialScreenProps) {
     data: feedData,
     refetch: refetchFeed,
     isLoading: isLoadingFeed,
+    isError: feedFailed,
     fetchNextPage: fetchNextFeedPage,
     hasNextPage: hasMoreFeed,
     isFetchingNextPage: isFetchingMoreFeed,
@@ -109,7 +111,7 @@ export default function SocialScreen({ navigation, route }: SocialScreenProps) {
     return (feedData?.pages.flatMap((page) => page.data) ?? []).filter((post) => !seen.has(post.id) && seen.add(post.id));
   }, [feedData]);
 
-  const { data: chatsData, refetch: refetchChats, isLoading: isLoadingChats } = useQuery<Paginated<SocialChat>>({
+  const { data: chatsData, refetch: refetchChats, isLoading: isLoadingChats, isError: chatsFailed } = useQuery<Paginated<SocialChat>>({
     queryKey: ["chats"],
     queryFn: async () => (await api.get("/chats")).data,
   });
@@ -162,8 +164,9 @@ export default function SocialScreen({ navigation, route }: SocialScreenProps) {
       if (selectedPost?.id === post.id) setSelectedPost((prev) => (prev ? toggleLike(prev) : prev));
       return { previousFeed };
     },
-    onError: (_error, _post, context) => {
+    onError: (error, _post, context) => {
       queryClient.setQueryData(["posts", "feed"], context?.previousFeed);
+      showAlert("Não deu certo", errorMessage(error, "A curtida não foi registrada."));
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["posts"] });
@@ -171,6 +174,7 @@ export default function SocialScreen({ navigation, route }: SocialScreenProps) {
   });
 
   const commentMutation = useMutation({
+    meta: { errorMessage: "O comentário não foi enviado." },
     mutationFn: (content: string) => api.post(`/posts/${selectedPost?.id}/comments`, { content }),
     onSuccess: () => {
       setCommentText("");
@@ -180,6 +184,7 @@ export default function SocialScreen({ navigation, route }: SocialScreenProps) {
   });
 
   const deleteCommentMutation = useMutation({
+    meta: { errorMessage: "O comentário não foi apagado." },
     mutationFn: (commentId: string) => api.delete(`/posts/comments/${commentId}`),
     onSuccess: () => {
       refetchComments();
@@ -188,6 +193,7 @@ export default function SocialScreen({ navigation, route }: SocialScreenProps) {
   });
 
   const editCommentMutation = useMutation({
+    meta: { errorMessage: "O comentário não foi alterado." },
     mutationFn: (data: { id: string; content: string }) => api.patch(`/posts/comments/${data.id}`, { content: data.content }),
     onSuccess: () => {
       setCommentText("");
@@ -197,6 +203,7 @@ export default function SocialScreen({ navigation, route }: SocialScreenProps) {
   });
 
   const createPrivateChatMutation = useMutation({
+    meta: { errorMessage: "A conversa não abriu." },
     mutationFn: (friendId: string) => api.post(`/chats/private/${friendId}`),
     onSuccess: (res) => {
       setNewChatModal(false);
@@ -206,6 +213,7 @@ export default function SocialScreen({ navigation, route }: SocialScreenProps) {
   });
 
   const sendFriendReqMutation = useMutation({
+    meta: { errorMessage: "O pedido de amizade não foi enviado." },
     mutationFn: (friendId: string) => api.post("/friends/request", { friendId }),
     onSuccess: () => {
       showAlert("Sucesso", "Solicitação enviada!");
@@ -225,8 +233,8 @@ export default function SocialScreen({ navigation, route }: SocialScreenProps) {
     if (!reportReason.trim()) return showAlert("Atenção", "Preencha o motivo da denúncia.");
     if (!postToReport) return;
     setIsReporting(true);
-    const finalImage = await resolveImageForUpload(reportImage);
     try {
+      const finalImage = await resolveImageForUpload(reportImage);
       await api.post("/reports", {
         postId: postToReport.id,
         reportedUserId: postToReport.user.id,
@@ -237,8 +245,8 @@ export default function SocialScreen({ navigation, route }: SocialScreenProps) {
       setReportReason("");
       setReportImage(null);
       setPostToReport(null);
-    } catch {
-      showAlert("Erro", "Erro ao denunciar.");
+    } catch (error) {
+      showAlert("A denúncia não foi enviada", errorMessage(error));
     } finally {
       setIsReporting(false);
     }
@@ -277,6 +285,7 @@ export default function SocialScreen({ navigation, route }: SocialScreenProps) {
           <FeedTab
             posts={feedPosts}
             loading={isLoadingFeed}
+            failed={feedFailed}
             currentUser={currentUser}
             bottomReserve={bottomReserve}
             onRefresh={refetchFeed}
@@ -307,6 +316,7 @@ export default function SocialScreen({ navigation, route }: SocialScreenProps) {
           <ConversasTab
             chats={filterChats(chatsData?.data, chatFilter)}
             loading={isLoadingChats}
+            failed={chatsFailed}
             filter={chatFilter}
             userId={user?.id}
             bottomReserve={bottomReserve}

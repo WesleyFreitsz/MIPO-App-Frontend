@@ -4,7 +4,7 @@ import { fireEvent, screen } from "@testing-library/react-native";
 import * as Haptics from "expo-haptics";
 import { Send } from "lucide-react-native";
 import { Button } from "../Button";
-import { palettes } from "../../../theme/tokens";
+import { offset, palettes } from "../../../theme/tokens";
 import { renderWithTheme } from "../../../test-utils/renderWithTheme";
 
 const flat = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).props.style);
@@ -62,7 +62,7 @@ test("botão só com ícone usa accessibilityLabel", async () => {
 test("tem sombra sólida deslocada, sem blur", async () => {
   await renderWithTheme(<Button label="Entrar" onPress={jest.fn()} testID="b" />);
   const shadow = flat("b-shadow");
-  expect(shadow).toMatchObject({ backgroundColor: palettes.light.shadow, top: 3, left: 3 });
+  expect(shadow).toMatchObject({ backgroundColor: palettes.light.shadow, top: offset.button, left: offset.button });
 });
 
 test("no tema escuro usa as cores do escuro", async () => {

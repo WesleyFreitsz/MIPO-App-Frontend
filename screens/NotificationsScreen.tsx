@@ -15,8 +15,10 @@ import {
   Character,
   Checkbox,
   EmptyState,
+  ErrorState,
   IconBox,
   IconButton,
+  LoadingState,
   MipoText,
   Screen,
   SegmentedControl,
@@ -96,7 +98,7 @@ export default function NotificationsScreen() {
       api.patch("/notifications/read-all").catch(() => {});
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
     }
-  }, [activeTab]);
+  }, [activeTab, queryClient]);
 
   const {
     data: reqsData,
@@ -104,6 +106,8 @@ export default function NotificationsScreen() {
     hasNextPage: hasNextReqs,
     refetch: refetchReqs,
     isFetching: isFetchingReqs,
+    isLoading: isLoadingReqs,
+    isError: reqsFailed,
   } = useInfiniteQuery({
     queryKey: ["friendRequests"],
     queryFn: async ({ pageParam = 0 }): Promise<Page<FriendRequestItem>> =>
@@ -118,6 +122,8 @@ export default function NotificationsScreen() {
     hasNextPage: hasNextNotifs,
     refetch: refetchNotifs,
     isFetching: isFetchingNotifs,
+    isLoading: isLoadingNotifs,
+    isError: notifsFailed,
   } = useInfiniteQuery({
     queryKey: ["notifications", "infinite"],
     queryFn: async ({ pageParam = 0 }): Promise<Page<NotificationItem>> =>
@@ -131,6 +137,7 @@ export default function NotificationsScreen() {
   const unreadNotifsCount = notifications.filter((n) => !n.isRead).length;
 
   const acceptFriendRequestMutation = useMutation({
+    meta: { errorMessage: "O pedido de amizade não foi aceito." },
     mutationFn: (friendshipId: string) => api.post(`/friends/${friendshipId}/accept`),
     onSuccess: () => {
       refetchReqs();
@@ -140,6 +147,7 @@ export default function NotificationsScreen() {
   });
 
   const rejectFriendRequestMutation = useMutation({
+    meta: { errorMessage: "O pedido de amizade não foi recusado." },
     mutationFn: (friendshipId: string) => api.delete(`/friends/${friendshipId}/reject`),
     onSuccess: () => {
       refetchReqs();
@@ -159,11 +167,13 @@ export default function NotificationsScreen() {
   });
 
   const deleteNotificationMutation = useMutation({
+    meta: { errorMessage: "O aviso não foi apagado." },
     mutationFn: (id: string) => api.delete(`/notifications/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }),
   });
 
   const clearNotificationsMutation = useMutation({
+    meta: { errorMessage: "Os avisos não foram apagados." },
     mutationFn: () => api.delete("/notifications"),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }),
   });
@@ -249,7 +259,11 @@ export default function NotificationsScreen() {
           ) : null
         }
         ListEmptyComponent={
-          activeTab === "requests" ? (
+          (activeTab === "requests" ? isLoadingReqs : isLoadingNotifs) ? (
+            <LoadingState label="Buscando seus avisos..." skeletons={2} />
+          ) : (activeTab === "requests" ? reqsFailed : notifsFailed) ? (
+            <ErrorState onRetry={onRefresh} />
+          ) : activeTab === "requests" ? (
             <EmptyState character="quebraCabeca3" title="Nenhum pedido por aqui" message="Quando alguém quiser ser seu amigo, aparece aqui." />
           ) : (
             <EmptyState

@@ -77,6 +77,7 @@ export default function AdminRewardsScreen() {
   });
 
   const createMutation = useMutation({
+    meta: { errorMessage: "A recompensa não foi criada." },
     mutationFn: (dto: { title: string; price: number; stock: number }) =>
       api.post("/rewards", dto),
     onSuccess: () => {
@@ -90,6 +91,7 @@ export default function AdminRewardsScreen() {
   });
 
   const deleteMutation = useMutation({
+    meta: { errorMessage: "A recompensa não foi excluída." },
     mutationFn: (id: string) => api.delete(`/rewards/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rewards"] });

@@ -3,7 +3,7 @@ import { Alert } from "react-native";
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import EventsListScreen from "../EventsListScreen";
 import { api } from "../../services/api";
-import { renderWithTheme } from "../../test-utils/renderWithTheme";
+import { renderWithProviders } from "../../test-utils/renderWithProviders";
 
 jest.mock("@react-navigation/native", () => {
   const actual = jest.requireActual("@react-navigation/native");
@@ -12,7 +12,6 @@ jest.mock("@react-navigation/native", () => {
 });
 jest.mock("../../context/AuthContext", () => ({ useAuth: () => ({ user: { id: "ana", name: "Ana Souza" } }) }));
 jest.mock("../../services/api", () => ({ api: { get: jest.fn(), post: jest.fn() } }));
-jest.mock("expo-image-picker", () => ({ launchCameraAsync: jest.fn() }));
 
 const mockedGet = api.get as jest.Mock;
 const mockedPost = api.post as jest.Mock;
@@ -30,7 +29,7 @@ beforeEach(() => {
 });
 
 test("mostra o título e os eventos em ordem de data", async () => {
-  await renderWithTheme(<EventsListScreen navigation={navigation} />);
+  await renderWithProviders(<EventsListScreen navigation={navigation} />);
   expect(screen.getByText("Eventos")).toBeTruthy();
   await waitFor(() => screen.getByText("Noite de Eurogames"));
   const titles = screen.getAllByRole("button", { name: /^Ver evento/ }).map((node) => node.props.accessibilityLabel);
@@ -40,7 +39,7 @@ test("mostra o título e os eventos em ordem de data", async () => {
 
 test("abrir um evento mostra a folha e confirmar chama a API", async () => {
   mockedPost.mockResolvedValueOnce({});
-  await renderWithTheme(<EventsListScreen navigation={navigation} />);
+  await renderWithProviders(<EventsListScreen navigation={navigation} />);
   await waitFor(() => screen.getByText("Torneio de Azul"));
   await fireEvent.press(screen.getByRole("button", { name: "Ver evento Torneio de Azul" }));
   await fireEvent.press(screen.getByRole("button", { name: "Vou nessa!" }));
@@ -48,26 +47,26 @@ test("abrir um evento mostra a folha e confirmar chama a API", async () => {
 });
 
 test("o botão + leva para criar ou sugerir evento", async () => {
-  await renderWithTheme(<EventsListScreen navigation={navigation} />);
+  await renderWithProviders(<EventsListScreen navigation={navigation} />);
   await fireEvent.press(screen.getByRole("button", { name: "Sugerir evento" }));
   expect(navigation.navigate).toHaveBeenCalledWith("AdminCreateEvent");
 });
 
 test("voltar usa a navegação", async () => {
-  await renderWithTheme(<EventsListScreen navigation={navigation} />);
+  await renderWithProviders(<EventsListScreen navigation={navigation} />);
   await fireEvent.press(screen.getByRole("button", { name: "Voltar" }));
   expect(navigation.goBack).toHaveBeenCalled();
 });
 
 test("lista vazia mostra o dado e o convite", async () => {
   mockedGet.mockResolvedValue({ data: [] });
-  await renderWithTheme(<EventsListScreen navigation={navigation} />);
+  await renderWithProviders(<EventsListScreen navigation={navigation} />);
   await waitFor(() => expect(screen.getByText("Nenhum evento por enquanto")).toBeTruthy());
 });
 
 test("erro mostra a tela de erro", async () => {
   mockedGet.mockRejectedValue(new Error("offline"));
-  await renderWithTheme(<EventsListScreen navigation={navigation} />);
+  await renderWithProviders(<EventsListScreen navigation={navigation} />);
   await waitFor(() => expect(screen.getByText("Ops, caiu uma peça!")).toBeTruthy());
 });
 
@@ -77,10 +76,8 @@ test("check-in na lista também termina em festa", async () => {
   mockedGet.mockResolvedValue({
     data: [{ id: "h", title: "Jogatina de hoje", dateTime: today.toISOString(), space: "SALÃO", participants: [{ id: "ana", name: "Ana Souza" }], checkedInUserIds: [] }],
   });
-  const ImagePicker = require("expo-image-picker");
-  ImagePicker.launchCameraAsync.mockResolvedValueOnce({ canceled: false });
   mockedPost.mockResolvedValueOnce({});
-  await renderWithTheme(<EventsListScreen navigation={navigation} />);
+  await renderWithProviders(<EventsListScreen navigation={navigation} />);
   await waitFor(() => screen.getByText("Jogatina de hoje"));
   await fireEvent.press(screen.getByRole("button", { name: "Ver evento Jogatina de hoje" }));
   await fireEvent.press(screen.getByRole("button", { name: "Fazer check-in" }));

@@ -20,7 +20,11 @@
       "softwareKeyboardLayoutMode": "resize"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "lang": "pt-BR",
+      "name": "Mipo",
+      "shortName": "Mipo",
+      "description": "App da Mipo, loja de jogos de tabuleiro em Londrina."
     },
     "plugins": [
       "@react-native-community/datetimepicker",

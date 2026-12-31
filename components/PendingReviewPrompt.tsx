@@ -39,23 +39,28 @@ export function PendingReviewPrompt() {
   };
 
   const submitMutation = useMutation({
+    meta: { errorMessage: "A avaliação não foi enviada. Tente de novo daqui a pouco." },
     mutationFn: async (review: PendingReview) => {
       await api.post(`/reviews/visits/${review.visit.id}`, { rating, comment: comment.trim() || undefined });
-      await Promise.all(
-        Object.entries(orderRatings).map(([orderId, orderRating]) =>
-          api.post(`/reviews/orders/${orderId}`, { rating: orderRating }).catch(() => undefined),
-        ),
+      const orderResults = await Promise.allSettled(
+        Object.entries(orderRatings).map(([orderId, orderRating]) => api.post(`/reviews/orders/${orderId}`, { rating: orderRating })),
       );
+      return orderResults.filter((result) => result.status === "rejected").length;
     },
-    onSuccess: () => {
+    onSuccess: (failedOrders) => {
       haptic.success();
       setRating(0);
       setComment("");
       setOrderRatings({});
       queryClient.setQueryData(PENDING_REVIEW_KEY, null);
-      showAlert("Valeu pela avaliação!", "Isso ajuda a Mipo a melhorar cada visita.");
+      showAlert(
+        "Valeu pela avaliação!",
+        failedOrders === 0
+          ? "Isso ajuda a Mipo a melhorar cada visita."
+          : `A nota da visita foi salva, mas ${failedOrders === 1 ? "a nota de 1 pedido não foi" : `as notas de ${failedOrders} pedidos não foram`}.`,
+        failedOrders === 0 ? undefined : [{ text: "Entendi" }],
+      );
     },
-    onError: () => showAlert("Não foi possível enviar", "Tente de novo daqui a pouco."),
   });
 
   if (!pending) return null;

@@ -22,7 +22,8 @@ import {
 } from "../components/ui";
 import { useTheme } from "../theme/ThemeProvider";
 import { stroke } from "../theme/tokens";
-import { uploadImageAsync } from "./social/uploadImage";
+import { errorMessage } from "../services/errors";
+import { resolveImageForUpload } from "./social/uploadImage";
 
 interface Friend {
   id: string;
@@ -67,21 +68,23 @@ export default function CreateChatGroupScreen({ navigation }: CreateChatGroupScr
     if (selectedFriends.length === 0) return showAlert("Erro", "Selecione pelo menos um amigo");
 
     setIsCreating(true);
-    let finalImageUrl = null;
-    if (groupImage) finalImageUrl = await uploadImageAsync(groupImage);
-
     try {
+      const finalImageUrl = await resolveImageForUpload(groupImage);
       const chatResponse = await api.post("/chats/group", { name: groupName, description: groupDescription || null, imageUrl: finalImageUrl });
-      await api.post(`/chats/${chatResponse.data.id}/members`, { memberIds: selectedFriends });
-      showAlert("Sucesso", "Grupo criado com sucesso!", [
-        {
-          text: "OK",
-          onPress: () =>
-            navigation.navigate("ChatDetail", { chatId: chatResponse.data.id, name: groupName, type: "GROUP", avatar: finalImageUrl }),
-        },
-      ]);
-    } catch {
-      showAlert("Erro", "Erro ao criar grupo");
+      const openGroup = () =>
+        navigation.navigate("ChatDetail", { chatId: chatResponse.data.id, name: groupName, type: "GROUP", avatar: finalImageUrl });
+      const membersError = await api
+        .post(`/chats/${chatResponse.data.id}/members`, { memberIds: selectedFriends })
+        .then(() => null)
+        .catch((error: unknown) => errorMessage(error, "Adicione de novo pelos dados do grupo."));
+      showAlert(
+        membersError ? "Grupo criado sem os amigos" : "Grupo criado!",
+        membersError ?? undefined,
+        [{ text: "Abrir o grupo", onPress: openGroup }],
+        membersError ? "error" : "success",
+      );
+    } catch (error) {
+      showAlert("O grupo não foi criado", errorMessage(error));
     } finally {
       setIsCreating(false);
     }

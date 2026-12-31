@@ -1,22 +1,18 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NavigationProp, ParamListBase } from "@react-navigation/native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { Camera, Check } from "lucide-react-native";
-import axios from "axios";
 import { Button, Character, EmptyState, LoadingState, MipoText, Screen, ScreenHeader } from "../components/ui";
 import { useTheme } from "../theme/ThemeProvider";
 import { radius, stroke } from "../theme/tokens";
+import { IS_DEMO } from "../services/environment";
+import { errorMessage } from "../services/errors";
 import { checkinCodeFromScan } from "./loja/storeTypes";
 import { useStoreCheckIn } from "./loja/useStorePresence";
 
 type CheckInState = { status: "scanning" } | { status: "sending" } | { status: "done" } | { status: "error"; message: string };
-
-function errorMessage(error: unknown) {
-  const message = axios.isAxiosError<{ message?: string }>(error) ? error.response?.data?.message : undefined;
-  return message ?? "Não foi possível fazer o check-in. Tente de novo.";
-}
 
 export default function StoreCheckInScreen({ embedded = false }: { embedded?: boolean }) {
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
@@ -27,20 +23,21 @@ export default function StoreCheckInScreen({ embedded = false }: { embedded?: bo
   const [state, setState] = useState<CheckInState>({ status: "scanning" });
   const handledCode = useRef<string | null>(null);
 
-  const submit = (code: string) => {
+  const { mutate } = checkIn;
+  const submit = useCallback((code: string) => {
     if (handledCode.current === code) return;
     handledCode.current = code;
     setState({ status: "sending" });
-    checkIn.mutate(code, {
+    mutate(code, {
       onSuccess: () => setState({ status: "done" }),
-      onError: (error) => setState({ status: "error", message: errorMessage(error) }),
+      onError: (error) => setState({ status: "error", message: errorMessage(error, "O check-in não foi feito. Tente de novo.") }),
     });
-  };
+  }, [mutate]);
 
   const linkCode = route.params?.code;
   useEffect(() => {
     if (linkCode) submit(linkCode);
-  }, [linkCode]);
+  }, [linkCode, submit]);
 
   const scanAgain = () => {
     handledCode.current = null;
@@ -72,6 +69,16 @@ export default function StoreCheckInScreen({ embedded = false }: { embedded?: bo
           title="Check-in não rolou"
           message={state.message}
           action={{ label: "Ler de novo", onPress: scanAgain }}
+        />
+      );
+    }
+    if (IS_DEMO) {
+      return (
+        <EmptyState
+          character="dado2"
+          title="Aqui a câmera lê o QR do balcão"
+          message="Na demonstração não há balcão, então o botão faz a leitura por você."
+          action={{ label: "Simular a leitura", onPress: () => submit("demonstracao") }}
         />
       );
     }

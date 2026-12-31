@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { haptic } from "../../motion/haptics";
 import { useTheme } from "../../theme/ThemeProvider";
 import { stroke } from "../../theme/tokens";
@@ -21,16 +21,9 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
   return (
     <View
       accessibilityRole="tablist"
-      style={{
-        flexDirection: "row",
-        backgroundColor: colors.sunken,
-        borderWidth: stroke.regular,
-        borderColor: colors.line,
-        borderRadius: 16,
-        padding: 3,
-        gap: 3,
-      }}
+      style={{ backgroundColor: colors.sunken, borderWidth: stroke.regular, borderColor: colors.line, borderRadius: 16, overflow: "hidden" }}
     >
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, padding: 3, gap: 3 }}>
       {options.map((option) => {
         const active = option.value === value;
         return (
@@ -45,8 +38,9 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
               onChange(option.value);
             }}
             style={{
-              flex: 1,
-              minHeight: 36,
+              flexGrow: 1,
+              minHeight: 40,
+              paddingHorizontal: options.length > 4 ? 7 : 10,
               alignItems: "center",
               justifyContent: "center",
               borderRadius: 11,
@@ -55,12 +49,13 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
               backgroundColor: active ? colors.yellow : "transparent",
             }}
           >
-            <MipoText variant="button" style={{ fontSize: 13, color: active ? colors.onColor : colors.muted }}>
+            <MipoText variant="button" numberOfLines={1} style={{ fontSize: 14, color: active ? colors.onColor : colors.muted }}>
               {option.label}
             </MipoText>
           </Pressable>
         );
       })}
+      </ScrollView>
     </View>
   );
 }

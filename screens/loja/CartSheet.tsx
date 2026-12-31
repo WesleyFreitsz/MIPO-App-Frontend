@@ -1,5 +1,5 @@
 import React from "react";
-import { View } from "react-native";
+import { ScrollView, View, useWindowDimensions } from "react-native";
 import { Minus, Plus, Send } from "lucide-react-native";
 import { BottomSheet, Button, FieldLabel, IconButton, Input, MipoText } from "../../components/ui";
 import { CartLine, formatBRL } from "./lojaTypes";
@@ -29,12 +29,13 @@ export function CartSheet({
   onChangeNote,
   onSubmit,
 }: CartSheetProps) {
+  const { height } = useWindowDimensions();
   const total = lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
 
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <MipoText variant="section">Seu pedido</MipoText>
-      <View style={{ gap: 10, marginTop: 12 }}>
+      <ScrollView style={{ maxHeight: height * 0.35, flexGrow: 0 }} contentContainerStyle={{ gap: 10, paddingVertical: 12, paddingRight: 4 }}>
         {lines.map((line) => (
           <View key={line.key} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <View style={{ flex: 1 }}>
@@ -50,7 +51,7 @@ export function CartSheet({
             <IconButton icon={Plus} accessibilityLabel={`Mais um ${line.name}`} onPress={() => onChangeQuantity(line.key, 1)} />
           </View>
         ))}
-      </View>
+      </ScrollView>
       <FieldLabel>Mesa (opcional)</FieldLabel>
       <Input value={tableLabel} onChangeText={onChangeTableLabel} placeholder="Ex.: 4 ou varanda" maxLength={30} />
       <FieldLabel>Observação (opcional)</FieldLabel>

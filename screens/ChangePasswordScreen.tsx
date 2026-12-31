@@ -42,14 +42,14 @@ export default function ChangePasswordScreen({ navigation }: ChangePasswordScree
       <FieldLabel>Nova senha</FieldLabel>
       <Input icon={Lock} secureTextEntry value={newPassword} onChangeText={setNewPassword} accessibilityLabel="Nova senha" />
       {tooShort ? (
-        <MipoText variant="caption" color="red">
+        <MipoText variant="caption" color="redInk">
           {`A senha deve ter no mínimo ${MIN_PASSWORD_LENGTH} caracteres.`}
         </MipoText>
       ) : null}
       <FieldLabel>Confirmar nova senha</FieldLabel>
       <Input icon={Lock} secureTextEntry value={confirmPassword} onChangeText={setConfirmPassword} accessibilityLabel="Confirmar nova senha" />
       {mismatch ? (
-        <MipoText variant="caption" color="red">
+        <MipoText variant="caption" color="redInk">
           As senhas não coincidem.
         </MipoText>
       ) : null}

@@ -5,10 +5,12 @@ import { useTheme } from "../../theme/ThemeProvider";
 
 export const TAB_BAR_HEIGHT = 62;
 export const SCREEN_PADDING = 14;
+export const CONTENT_MAX_WIDTH = 840;
 
 export interface ScreenProps {
   children: React.ReactNode;
   scroll?: boolean;
+  wide?: boolean;
   withTabBar?: boolean;
   background?: "bg" | "hero";
   safeTop?: boolean;
@@ -26,6 +28,7 @@ export function useBottomReserve(withTabBar: boolean): number {
 export function Screen({
   children,
   scroll = false,
+  wide = false,
   withTabBar = false,
   background = "bg",
   safeTop = true,
@@ -41,7 +44,11 @@ export function Screen({
   const content = (
     <View
       testID={testID ? `${testID}-content` : undefined}
-      style={[{ paddingHorizontal: SCREEN_PADDING, paddingBottom: bottomReserve }, scroll ? null : { flex: 1 }, contentStyle]}
+      style={[
+        { width: "100%", maxWidth: wide ? undefined : CONTENT_MAX_WIDTH, alignSelf: "center", paddingHorizontal: SCREEN_PADDING, paddingBottom: bottomReserve },
+        scroll ? null : { flex: 1 },
+        contentStyle,
+      ]}
     >
       {children}
     </View>

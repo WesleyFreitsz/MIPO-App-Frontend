@@ -27,7 +27,7 @@ test("aceita cor por token", async () => {
   expect(styleOf("Ana").color).toBe(palettes.light.onPink);
 });
 
-test("label vem em maiúsculas", async () => {
+test("label mantém a caixa de quem escreveu", async () => {
   await renderWithTheme(<MipoText variant="label">Jogadores</MipoText>);
-  expect(styleOf("Jogadores").textTransform).toBe("uppercase");
+  expect(styleOf("Jogadores").textTransform).toBeUndefined();
 });

@@ -69,11 +69,10 @@ export function HomeHighlightsCarousel({ nextEvento, monthlyGames }: { nextEvent
     retry: false,
   });
 
-  const specials = specialsQuery.data ?? [];
-  const openCalls = (playCallsQuery.data ?? []).filter((call) => call.status === "OPEN");
-  const recommendations = recommendationsQuery.data ?? [];
-
   const slides = useMemo<Slide[]>(() => {
+    const specials = specialsQuery.data ?? [];
+    const openCalls = (playCallsQuery.data ?? []).filter((call) => call.status === "OPEN");
+    const recommendations = recommendationsQuery.data ?? [];
     const list: Slide[] = [];
     if (specials.length > 0) {
       list.push({
@@ -147,7 +146,7 @@ export function HomeHighlightsCarousel({ nextEvento, monthlyGames }: { nextEvent
       });
     }
     return list;
-  }, [specials, monthlyGames, nextEvento, presence, openCalls, recommendations, navigation]);
+  }, [specialsQuery.data, playCallsQuery.data, recommendationsQuery.data, monthlyGames, nextEvento, presence, navigation]);
 
   const slideCount = slides.length;
   useEffect(() => {
@@ -183,7 +182,7 @@ export function HomeHighlightsCarousel({ nextEvento, monthlyGames }: { nextEvent
           renderItem={({ item }) => {
             const foreground = foregroundOn(item.tone, colors);
             return (
-            <View style={{ width, paddingHorizontal: 2, paddingVertical: 4 }}>
+            <View style={{ width, paddingLeft: 2, paddingRight: 8, paddingTop: 4, paddingBottom: 8 }}>
               <Card
                 tone={item.tone}
                 onPress={item.onPress}

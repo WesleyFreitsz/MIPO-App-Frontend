@@ -1,7 +1,8 @@
 import { Linking } from "react-native";
 import { api } from "./api";
+import { API_URL } from "./environment";
 
-const LEGAL_BASE_URL = `${api.defaults.baseURL ?? ""}/legal`;
+const LEGAL_BASE_URL = `${API_URL}/legal`;
 
 export const LEGAL_URLS = {
   privacy: `${LEGAL_BASE_URL}/privacidade`,
@@ -10,8 +11,7 @@ export const LEGAL_URLS = {
   accountDeletion: `${LEGAL_BASE_URL}/exclusao-de-conta`,
 };
 
-// Trocar pelo e-mail real do encarregado antes de publicar.
-export const PRIVACY_EMAIL = "[E-MAIL DE PRIVACIDADE]";
+export const PRIVACY_EMAIL = process.env.EXPO_PUBLIC_PRIVACY_EMAIL ?? "";
 
 export const MIN_AGE = 18;
 

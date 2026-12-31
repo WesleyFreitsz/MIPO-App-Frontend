@@ -20,6 +20,7 @@ export function eventoParticipation(
 }
 
 export function eventoLocation(evento: Pick<EventoDetail, "space" | "customLocation">): string {
+  if (/^sal(ao|ão|inha)$/i.test(evento.space)) return "Salão da Mipo";
   if (evento.space !== "PERSONALIZADO") return evento.space;
   return evento.customLocation?.trim() || "Local a definir";
 }
@@ -29,10 +30,10 @@ export function formatEventoTime(dateIso: string): string {
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
-const weekdayNames = ["DOMINGO", "SEGUNDA", "TERÇA", "QUARTA", "QUINTA", "SEXTA", "SÁBADO"];
+const weekdayNames = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
 export function formatEventoChip(dateIso: string): string {
-  return `${weekdayNames[new Date(dateIso).getDay()]} · ${formatEventoTime(dateIso)}`;
+  return `${weekdayNames[new Date(dateIso).getDay()]}, ${formatEventoTime(dateIso)}`;
 }
 
 export function participantLabel(participant: { name: string; nickname?: string | null }): string {
