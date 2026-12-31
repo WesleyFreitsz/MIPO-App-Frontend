@@ -43,21 +43,21 @@ function Shell() {
         <View style={{ height: 8, backgroundColor: scheme === "dark" ? "#C08A50" : "#E5AE6E" }} />
       </View>
       <View style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: GUTTER, paddingHorizontal: GUTTER }}>
-        <ScrollView style={{ width: panelWidth, flexGrow: 0, maxHeight: window.height - GUTTER }} contentContainerStyle={{ paddingRight: 8, paddingBottom: 8 }}>
+        <ScrollView style={{ width: panelWidth, flexGrow: 0, maxHeight: window.height - 16 }} contentContainerStyle={{ paddingRight: 8, paddingBottom: 8 }}>
           <MipoText
             accessibilityRole="header"
-            style={{ fontFamily: fontFamily.display, fontSize: 88, lineHeight: 92, letterSpacing: -3, color: colors.red, textShadowColor: ink, textShadowOffset: { width: 3, height: 3 }, textShadowRadius: 0.1 }}
+            style={{ fontFamily: fontFamily.display, fontSize: panelWidth === PANEL_WIDTH ? 88 : 72, lineHeight: panelWidth === PANEL_WIDTH ? 92 : 76, letterSpacing: -3, color: colors.red, textShadowColor: ink, textShadowOffset: { width: 3, height: 3 }, textShadowRadius: 0.1 }}
           >
             mipo
           </MipoText>
           <MipoText variant="section" style={{ color: ink, marginTop: 4 }}>
             O app de uma loja de jogos de tabuleiro em Londrina: comanda, chat, eventos e o painel da equipe.
           </MipoText>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 20 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 16 }}>
             <Button label="Celular do cliente" icon={Smartphone} variant={device === "phone" ? "red" : "ghost"} onPress={() => setDevice("phone")} />
             <Button label="Tablet da equipe" icon={Tablet} variant={device === "tablet" ? "red" : "ghost"} onPress={() => setDevice("tablet")} />
           </View>
-          <View style={{ gap: 12, marginTop: 24, padding: 16, borderRadius: 20, borderWidth: stroke.regular, borderColor: colors.line, backgroundColor: colors.surface }}>
+          <View style={{ gap: 12, marginTop: 18, padding: 16, borderRadius: 20, borderWidth: stroke.regular, borderColor: colors.line, backgroundColor: colors.surface }}>
             {suggestions.map((item) => (
               <View key={item.character} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                 <Character name={item.character} size={48} motion="none" />
@@ -68,7 +68,7 @@ function Shell() {
             ))}
             <Button label="Recomeçar a demonstração" icon={RotateCcw} variant="ghost" size="sm" onPress={() => setSession((current) => current + 1)} />
           </View>
-          <MipoText variant="body" style={{ marginTop: 18, alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, backgroundColor: colors.surface }}>
+          <MipoText variant="body" style={{ marginTop: 14, alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, backgroundColor: colors.surface }}>
             Dados inventados. Projeto de portfólio, sem fins comerciais.
           </MipoText>
         </ScrollView>

@@ -233,8 +233,21 @@ export const rarities = [
   { id: "r3", name: "Épica", color: "#B9D531" },
   { id: "r4", name: "Lendária", color: "#E3156B" },
 ];
-export const achievements = [
-  { id: "a1", title: "Rei do Catan", description: "Vença dez partidas de Catan registradas.", condition: "evento.checkin.10", rarity: rarities[3], isObtained: true, isHighlighted: true, obtainedPercentage: 3, icon: "" },
+interface DemoAchievement {
+  id: string;
+  title: string;
+  description: string | null;
+  condition: string | null;
+  rarity: (typeof rarities)[number];
+  isObtained: boolean;
+  isHighlighted: boolean;
+  obtainedPercentage: number;
+  progress?: { current: number; target: number };
+  icon: string;
+}
+
+export const achievements: DemoAchievement[] = [
+  { id: "a1", title: "Figurinha carimbada", description: null, condition: "evento.checkin.10", rarity: rarities[3], isObtained: true, isHighlighted: true, obtainedPercentage: 3, icon: "" },
   { id: "a2", title: "Alquimista", description: "Jogue cinco jogos diferentes.", condition: null, rarity: rarities[1], isObtained: true, isHighlighted: true, obtainedPercentage: 21, icon: "" },
   { id: "a3", title: "Mesa cheia", description: null, condition: "user.amigos.5", rarity: rarities[0], isObtained: true, isHighlighted: true, obtainedPercentage: 48, icon: "" },
   { id: "a4", title: "Da casa", description: null, condition: "loja.visitas.25", rarity: rarities[2], isObtained: false, isHighlighted: false, obtainedPercentage: 9, progress: { current: 17, target: 25 }, icon: "" },
@@ -243,7 +256,7 @@ export const achievements = [
 
 export const notifications = [
   { id: "n1", title: "Evento aprovado", message: "Quarta dos cooperativos já está na agenda.", icon: "check", isRead: false, createdAt: minutesAgo(30), data: { eventId: "e3" } },
-  { id: "n2", title: "Conquista: Rei do Catan", message: "Você ganhou 50 moedas.", icon: "trophy", isRead: false, createdAt: minutesAgo(90), data: { achievementId: "a1" } },
+  { id: "n2", title: "Conquista: Figurinha carimbada", message: "Você ganhou 50 moedas.", icon: "trophy", isRead: false, createdAt: minutesAgo(90), data: { achievementId: "a1" } },
   { id: "n3", title: "Torneio de Azul abriu inscrições", message: "Garanta sua vaga.", icon: "calendar", isRead: true, createdAt: daysAgo(2), data: { eventId: "e2" } },
 ];
 export const preferences = ["chat", "event", "friend", "post", "achievement", "monthly-game", "order", "friend-arrived", "lfg", "general"].map((type) => ({ type, enabled: type !== "post" }));
