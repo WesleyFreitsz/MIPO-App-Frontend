@@ -87,5 +87,5 @@ test("badge vazio vira ponto", async () => {
 test("a barra fica acima da área de gestos", async () => {
   const { props } = makeProps(userTabs, 0);
   await renderWithTheme(<MipoTabBar {...props} />);
-  expect(StyleSheet.flatten(screen.getByTestId("mipo-tab-bar").props.style).bottom).toBe(testInsets.bottom + 12);
+  expect(StyleSheet.flatten(screen.getByTestId("mipo-tab-bar").parent?.props.style).bottom).toBe(testInsets.bottom + 12);
 });
